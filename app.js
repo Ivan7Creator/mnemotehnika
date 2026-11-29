@@ -3281,9 +3281,9 @@ function setGuessWordStage(stage) {
 }
 
 let whatWordPools = {
-  easy: ["карандаш", "малина", "корова", "машина", "дорога", "ромашка", "помидор", "телефон", "молоко", "подарок"],
+  easy: ["воображение", "последовательность", "взаимодействие", "достопримечательность", "целеустремлённость", "самосовершенствование", "неопределённость", "производительность", "мировоззрение", "интеллектуальность"],
   medium: ["библиотека", "самолёт", "путешествие", "зеркало", "календарь", "профессия", "природа", "воскресенье", "апельсин", "университет"],
-  hard: ["воображение", "последовательность", "взаимодействие", "достопримечательность", "целеустремлённость", "самосовершенствование", "неопределённость", "производительность", "мировоззрение", "интеллектуальность"],
+  hard: ["карандаш", "малина", "корова", "машина", "дорога", "ромашка", "помидор", "телефон", "молоко", "подарок"],
 };
 const whatWordPanelEl = document.getElementById("what-word-panel");
 const whatWordDifficultyEl = document.getElementById("what-word-difficulty");
@@ -3444,7 +3444,7 @@ function setWhatWordStage(stage) {
   setTrainerStage(stage === "prep" ? 1 : stage === "task" ? 2 : 3);
 }
 
-whatWordDifficultyEl.addEventListener("change", () => { updateWhatWordPreview(); updateWhatWordBestTime(); });
+whatWordDifficultyEl.addEventListener("change", updateWhatWordPreview);
 whatWordCountEl.addEventListener("change", updateWhatWordPreview);
 whatWordStartBtn.addEventListener("click", startWhatWordExercise);
 document.getElementById("what-word-stop").addEventListener("click", stopWhatWordExercise);
@@ -4741,7 +4741,6 @@ function applyModeResult(mode, success, extra = {}) {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateWhatWordBestTime();
   updateBaldaBestTime();
   updateAttentionBestTime();
   updateExamBestTime();
@@ -4951,7 +4950,6 @@ function refreshProgressUi() {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateWhatWordBestTime();
   updateBaldaBestTime();
   updateAttentionBestTime();
   updateExamBestTime();
@@ -5415,12 +5413,6 @@ function updateSchulteBestTime() {
     : "Рекорд: --";
 }
 
-function updateWhatWordBestTime() {
-  const best = getModeBestTime("what-word", getExerciseDifficulty("what-word"));
-  const el = document.getElementById("what-word-best-time");
-  if (el) el.textContent = Number.isFinite(best) ? `Рекорд: ${best.toFixed(1)}с` : "Рекорд: --";
-}
-
 function updateBaldaBestTime() {
   const best = getModeBestTime("balda", getExerciseDifficulty("balda"));
   const el = document.getElementById("balda-best-time");
@@ -5574,7 +5566,6 @@ updateWordBestTime();
 updateWordDifficultyPreview();
 updateSchulteDifficultyPreview();
 updateSchulteBestTime();
-updateWhatWordBestTime();
 updateBaldaBestTime();
 updateAttentionBestTime();
 updateExamBestTime();

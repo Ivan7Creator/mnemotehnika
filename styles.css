@@ -1177,6 +1177,20 @@ label {
   padding: 0 1.2rem 1.1rem;
 }
 
+.math-preview-example-group {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.math-preview-example-group h4 {
+  margin: 0;
+  color: rgba(32, 26, 23, 0.68);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
 .math-preview-copy {
   display: grid;
   gap: 0.8rem;
