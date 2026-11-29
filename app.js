@@ -5267,16 +5267,16 @@ function renderProgress() {
       const streak = document.createElement("span");
       streak.className = "exercise-row-streak";
       streak.textContent = `Лучшая серия: ${item.bestStreak}`;
-      stats.append(streak);
+      const accuracy = document.createElement("span");
+      accuracy.className = "exercise-row-streak";
+      accuracy.textContent = `Точность: ${acc}%`;
+      stats.append(streak, accuracy);
       const bar = document.createElement("div");
       bar.className = "exercise-row-bar";
       const fill = document.createElement("span");
       fill.style.width = `${acc}%`;
       bar.appendChild(fill);
-      const value = document.createElement("span");
-      value.className = "exercise-row-value";
-      value.textContent = `${acc}%`;
-      row.append(title, stats, bar, value);
+      row.append(title, stats, bar);
       compareEl.appendChild(row);
     });
   }
