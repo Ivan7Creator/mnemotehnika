@@ -360,6 +360,35 @@ body {
   backdrop-filter: blur(4px);
 }
 
+.progress-reset-dialog {
+  width: min(480px, calc(100vw - 2rem));
+  background: linear-gradient(135deg, #fff8e8 0%, #fffdfa 55%, #eef7f2 100%);
+}
+
+.progress-reset-card {
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 5vw, 1.8rem);
+}
+
+.progress-reset-card h2 {
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+}
+
+.progress-reset-card .auth-card-head p {
+  margin-top: 0.55rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.progress-reset-card .auth-actions {
+  justify-content: stretch;
+}
+
+.progress-reset-card .auth-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .auth-card {
   display: grid;
   gap: 1rem;
@@ -4200,6 +4229,50 @@ textarea[aria-invalid="true"] {
   font-size: 1.35rem;
 }
 
+.progress-records-panel {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.progress-records-panel[hidden] {
+  display: none;
+}
+
+.progress-records-title {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.15rem;
+}
+
+.progress-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+
+.progress-record-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(32, 26, 23, 0.64);
+  font-weight: 600;
+}
+
+.progress-record-row strong {
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+}
+
 .exercise-compare {
   display: grid;
   gap: 0.6rem;
@@ -4638,6 +4711,10 @@ textarea[aria-invalid="true"] {
 
   .progress-metrics,
   .exercise-row {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-records {
     grid-template-columns: 1fr;
   }
 

@@ -5,16 +5,16 @@ const LEGACY_MEMORY_PROFILES_KEY = "memory-number-cards-by-login";
 const LEGACY_MEMORY_CARDS_KEY = "memory-number-cards";
 
 const defaults = {
-  math: { attempts: 0, correct: 0, stopped: 0, bestStreak: 0, streak: 0, bestTimeSec: null },
-  numbers: { attempts: 0, correct: 0, stopped: 0, bestLength: 0, streak: 0, bestTimeSec: null },
-  words: { attempts: 0, correct: 0, stopped: 0, bestCount: 0, streak: 0, bestTimeSec: null },
-  "guess-word": { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null },
-  "what-word": { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null },
+  math: { attempts: 0, correct: 0, stopped: 0, bestStreak: 0, streak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  numbers: { attempts: 0, correct: 0, stopped: 0, bestLength: 0, streak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  words: { attempts: 0, correct: 0, stopped: 0, bestCount: 0, streak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  "guess-word": { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  "what-word": { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
   memory: { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0 },
-  balda: { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null },
-  attention: { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestCount: 0, bestTotal: 0, bestTimeSec: null },
-  schulte: { attempts: 0, correct: 0, stopped: 0, bestStreak: 0, streak: 0, bestTimeSec: null, bestSize: 0 },
-  exam: { bestTimeSec: null, levels: {} },
+  balda: { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  attention: { attempts: 0, correct: 0, stopped: 0, streak: 0, bestStreak: 0, bestCount: 0, bestTotal: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
+  schulte: { attempts: 0, correct: 0, stopped: 0, bestStreak: 0, streak: 0, bestTimeSec: null, bestSize: 0, bestTimeByDifficulty: {} },
+  exam: { bestTimeSec: null, bestTimeByDifficulty: {}, levels: {} },
   sessions: [],
 };
 
@@ -361,7 +361,10 @@ mathSkipBtn.addEventListener("click", () => {
   advanceMathSeries("Пропуск", false);
 });
 mathCustomToggleBtn.addEventListener("click", toggleCustomMathSettings);
-mathDifficultyEl.addEventListener("change", updateMathDifficultyPreview);
+mathDifficultyEl.addEventListener("change", () => {
+  updateMathDifficultyPreview();
+  updateMathBestTime();
+});
 mathTotalRoundsEl.addEventListener("change", updateMathDifficultyPreview);
 mathNumberSizeEl.addEventListener("change", updateCustomMathControls);
 mathOperationEl.addEventListener("change", updateCustomMathControls);
@@ -463,6 +466,7 @@ function setCustomMathSettingsVisible(visible) {
   mathCustomToggleBtn.classList.toggle("active", visible);
   mathCustomToggleBtn.textContent = visible ? "Готовое упражнение" : "Свой пример";
   updateCustomMathControls();
+  updateMathBestTime();
   syncMathControls();
 }
 
@@ -567,8 +571,9 @@ function showNextMathTask() {
 function finishMathSeries() {
   const tookSec = stopMathTimer();
   const success = state.math.correctInSeries === state.math.totalRounds;
-  applyModeResult("math", success, { timeSec: tookSec });
-  const bestTimeSec = state.progress.math.bestTimeSec;
+  const difficulty = getExerciseDifficulty("math");
+  applyModeResult("math", success, { timeSec: tookSec, difficulty });
+  const bestTimeSec = getModeBestTime("math", difficulty);
   mathFeedback.innerHTML = `
     <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Правильных ответов: ${state.math.correctInSeries}/${state.math.totalRounds}</span>
@@ -742,7 +747,10 @@ numAnswer.addEventListener("input", () => {
   clearNumberAnswerValidation();
   syncNumberControls();
 });
-numDifficultyEl.addEventListener("change", updateNumberDifficultyPreview);
+numDifficultyEl.addEventListener("change", () => {
+  updateNumberDifficultyPreview();
+  updateNumberBestTime();
+});
 numTotalRoundsEl.addEventListener("change", () => {
   state.numbers.totalRounds = Number(numTotalRoundsEl.value) || 6;
   if (!state.numbers.seriesActive) {
@@ -869,6 +877,10 @@ function getNumberSeriesConfig() {
   return presets[numDifficultyEl.value] || presets.easy;
 }
 
+function getNumberRecordDifficulty() {
+  return numCustomSettingsEl.hidden ? numDifficultyEl.value : "custom";
+}
+
 function toggleCustomNumberSettings() {
   setCustomNumberSettingsVisible(numCustomSettingsEl.hidden);
 }
@@ -883,6 +895,7 @@ function setCustomNumberSettingsVisible(visible) {
   numCustomToggleBtn.classList.toggle("active", visible);
   numCustomToggleBtn.textContent = visible ? "Готовое упражнение" : "Свой пример";
   updateNumberDifficultyPreview();
+  updateNumberBestTime();
   syncNumberControls();
 }
 
@@ -987,12 +1000,14 @@ function stopNumberTimer() {
 function finishNumberSeries() {
   const tookSec = stopNumberTimer();
   const success = state.numbers.correctInSeries === state.numbers.totalRounds;
+  const difficulty = getNumberRecordDifficulty();
   applyModeResult("numbers", success, {
     span: state.numbers.correctInSeries,
     timeSec: tookSec,
+    difficulty,
   });
 
-  const bestTimeSec = state.progress.numbers.bestTimeSec;
+  const bestTimeSec = getModeBestTime("numbers", difficulty);
   numFeedback.innerHTML = `
     <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Правильных рядов: ${state.numbers.correctInSeries}/${state.numbers.totalRounds}</span>
@@ -1223,7 +1238,7 @@ examTaskEl.addEventListener("input", (event) => {
   if (validation) validation.textContent = "";
   syncExamControls();
 });
-examDifficultyEl.addEventListener("change", () => { syncExamLevelOptions(); updateExamStats(); });
+examDifficultyEl.addEventListener("change", () => { syncExamLevelOptions(); updateExamStats(); updateExamBestTime(); });
 syncExamLevelOptions();
 
 examForm.addEventListener("submit", async (event) => {
@@ -1962,9 +1977,12 @@ function finishExam() {
     })
     .join("");
 
+  const difficulty = examDifficultyEl.value;
+  state.progress.exam.bestTimeByDifficulty ||= {};
+  const levelBest = state.progress.exam.bestTimeByDifficulty[difficulty] ?? Number.POSITIVE_INFINITY;
+  state.progress.exam.bestTimeByDifficulty[difficulty] = Math.min(levelBest, tookSec);
   const prevBest = state.progress.exam.bestTimeSec ?? Number.POSITIVE_INFINITY;
   state.progress.exam.bestTimeSec = Math.min(prevBest, tookSec);
-  const difficulty = examDifficultyEl.value;
   if (isPassed) {
     state.progress.exam.levels = { ...(state.progress.exam.levels || {}), [difficulty]: true };
   }
@@ -2119,7 +2137,7 @@ function setExamTaskPlaceholder(text) {
 }
 
 function updateExamBestTime() {
-  const best = state.progress.exam.bestTimeSec;
+  const best = state.progress.exam.bestTimeByDifficulty?.[examDifficultyEl.value] ?? null;
   examBestTimeEl.textContent = Number.isFinite(best)
     ? `Рекорд: ${best.toFixed(1)}с`
     : "Рекорд: --";
@@ -2723,7 +2741,10 @@ wordAnswer.addEventListener("input", () => {
   clearWordInputError();
   syncWordControls();
 });
-wordLevelEl.addEventListener("change", updateWordDifficultyPreview);
+wordLevelEl.addEventListener("change", () => {
+  updateWordDifficultyPreview();
+  updateWordBestTime();
+});
 wordLanguageEl.addEventListener("change", updateWordDifficultyPreview);
 wordShowAllEl.addEventListener("change", updateWordDifficultyPreview);
 
@@ -2756,10 +2777,11 @@ wordForm.addEventListener("submit", (event) => {
   }
   const perfect = hitByPosition === expected.length && inputWords.length === expected.length;
   const elapsedSec = stopWordTimer();
-  applyModeResult("words", perfect, { count: expected.length, timeSec: elapsedSec });
+  const difficulty = getExerciseDifficulty("words");
+  applyModeResult("words", perfect, { count: expected.length, timeSec: elapsedSec, difficulty });
   renderWordReview(inputWords, state.words.value);
 
-  const bestTimeSec = state.progress.words.bestTimeSec;
+  const bestTimeSec = getModeBestTime("words", difficulty);
   wordFeedback.innerHTML = `
     <span class="math-result-title">${perfect ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Правильных слов: ${hitByPosition}/${expected.length}</span>
@@ -3140,8 +3162,9 @@ function advanceGuessWord(correct, actual = "Пропущено") {
   const success = state.guessWord.correct === state.guessWord.words.length;
   const tookSec = state.guessWord.startedAt ? (Date.now() - state.guessWord.startedAt) / 1000 : 0;
   state.guessWord.startedAt = null;
-  applyModeResult("guess-word", success, { count: state.guessWord.correct, timeSec: tookSec });
-  const bestTimeSec = state.progress["guess-word"].bestTimeSec;
+  const difficulty = getExerciseDifficulty("guess-word");
+  applyModeResult("guess-word", success, { count: state.guessWord.correct, timeSec: tookSec, difficulty });
+  const bestTimeSec = getModeBestTime("guess-word", difficulty);
   state.guessWord.active = false;
   guessWordFeedbackEl.innerHTML = `<span class="math-result-title">${success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Угадано слов: ${state.guessWord.correct}/${state.guessWord.words.length}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
   guessWordFeedbackEl.className = `feedback ${success ? "ok" : "bad"}`;
@@ -3373,8 +3396,9 @@ function finishWhatWordExercise() {
   const success = state.whatWord.correct === total;
   const tookSec = state.whatWord.startedAt ? (Date.now() - state.whatWord.startedAt) / 1000 : 0;
   state.whatWord.startedAt = null;
-  applyModeResult("what-word", success, { span: state.whatWord.correct, timeSec: tookSec });
-  const bestTimeSec = state.progress["what-word"].bestTimeSec;
+  const difficulty = getExerciseDifficulty("what-word");
+  applyModeResult("what-word", success, { span: state.whatWord.correct, timeSec: tookSec, difficulty });
+  const bestTimeSec = getModeBestTime("what-word", difficulty);
   whatWordFeedbackEl.innerHTML = `<span class="math-result-title">${success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Правильных слов: ${state.whatWord.correct}/${total}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
   whatWordFeedbackEl.className = `feedback ${success ? "ok" : "bad"}`;
   renderWhatWordReview(state.whatWord.reviewRows);
@@ -3420,7 +3444,7 @@ function setWhatWordStage(stage) {
   setTrainerStage(stage === "prep" ? 1 : stage === "task" ? 2 : 3);
 }
 
-whatWordDifficultyEl.addEventListener("change", updateWhatWordPreview);
+whatWordDifficultyEl.addEventListener("change", () => { updateWhatWordPreview(); updateWhatWordBestTime(); });
 whatWordCountEl.addEventListener("change", updateWhatWordPreview);
 whatWordStartBtn.addEventListener("click", startWhatWordExercise);
 document.getElementById("what-word-stop").addEventListener("click", stopWhatWordExercise);
@@ -3609,7 +3633,7 @@ const baldaAgainBtn = document.getElementById("balda-again");
 
 baldaStartBtn.addEventListener("click", startBaldaGame);
 baldaCustomToggleBtn.addEventListener("click", toggleCustomBaldaSettings);
-baldaDifficultyEl.addEventListener("change", updateBaldaDifficultyPreview);
+baldaDifficultyEl.addEventListener("change", () => { updateBaldaDifficultyPreview(); updateBaldaBestTime(); });
 baldaStopBtn.addEventListener("click", stopBaldaGame);
 baldaAgainBtn.addEventListener("click", resetBaldaExercise);
 baldaSkipBtn.addEventListener("click", skipBaldaStep);
@@ -3663,6 +3687,7 @@ function setCustomBaldaSettingsVisible(visible) {
   baldaCustomToggleBtn.setAttribute("aria-expanded", String(visible));
   baldaCustomToggleBtn.classList.toggle("active", visible);
   baldaCustomToggleBtn.textContent = visible ? "Выбрать сложность" : "Свой пример";
+  updateBaldaBestTime();
 }
 
 function startBaldaGame() {
@@ -3815,8 +3840,9 @@ function finishBaldaGame() {
   baldaSkipBtn.disabled = true;
   baldaWordLengthEl.disabled = false;
   baldaStopBtn.disabled = true;
-  applyModeResult("balda", success, { timeSec: tookSec });
-  const bestTimeSec = state.progress.balda.bestTimeSec;
+  const difficulty = getExerciseDifficulty("balda");
+  applyModeResult("balda", success, { timeSec: tookSec, difficulty });
+  const bestTimeSec = getModeBestTime("balda", difficulty);
   baldaResultFeedbackEl.innerHTML = `
     <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Угаданных слов: ${correctCount}/${total}</span>
@@ -3951,6 +3977,7 @@ attentionCompareBtn.addEventListener("click", compareAttentionAnswer);
 attentionAnswerEl.addEventListener("input", syncAttentionDescribeAvailability);
 attentionDifficultyEl.addEventListener("change", () => {
   updateAttentionPreview();
+  updateAttentionBestTime();
   if (state.attention.file) clearAttentionMedia();
 });
 
@@ -4176,8 +4203,9 @@ async function compareAttentionAnswer() {
     const totalDetails = Number(payload?.totalDetails) || 0;
     const rememberedDetails = Number(payload?.rememberedDetails) || 0;
     const success = totalDetails > 0 && rememberedDetails === totalDetails;
-    applyModeResult("attention", success, { count: rememberedDetails, total: totalDetails, timeSec: tookSec });
-    const attentionRecord = formatAttentionRecord(state.progress.attention);
+    const difficulty = getExerciseDifficulty("attention");
+    applyModeResult("attention", success, { count: rememberedDetails, total: totalDetails, timeSec: tookSec, difficulty });
+    const attentionRecord = formatAttentionRecord(state.progress.attention, difficulty);
     attentionFeedbackEl.innerHTML = `
       <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
       <span class="math-result-answer">Внимательность: ${rememberedDetails} из ${totalDetails} деталей</span>
@@ -4342,7 +4370,7 @@ schulteStartBtn.addEventListener("click", startSchulteRound);
 schulteCustomToggleBtn.addEventListener("click", toggleCustomSchulteSettings);
 schulteStopBtn.addEventListener("click", stopSchulteExercise);
 schulteAgainBtn.addEventListener("click", resetSchulteExercise);
-schulteDifficultyEl.addEventListener("change", updateSchulteDifficultyPreview);
+schulteDifficultyEl.addEventListener("change", () => { updateSchulteDifficultyPreview(); updateSchulteBestTime(); });
 schulteSymbolModeEl.addEventListener("change", updateSchulteDifficultyPreview);
 
 function getSchulteConfig() {
@@ -4416,6 +4444,7 @@ function toggleCustomSchulteSettings() {
   schulteCustomToggleBtn.classList.toggle("active", visible);
   schulteActionControlsEl.classList.toggle("custom-mode", visible);
   schulteCustomToggleBtn.textContent = visible ? "Выбрать сложность" : "Свой пример";
+  updateSchulteBestTime();
 }
 
 function startSchulteRound() {
@@ -4503,12 +4532,14 @@ function finishSchulteRound() {
   const success = state.schulte.errors === 0;
   state.schulte.active = false;
   updateSchulteProgress(true);
+  const difficulty = getExerciseDifficulty("schulte");
   applyModeResult("schulte", success, {
     size: state.schulte.size,
     timeSec: tookSec,
     errors: state.schulte.errors,
+    difficulty,
   });
-  const bestTimeSec = state.progress.schulte.bestTimeSec;
+  const bestTimeSec = getModeBestTime("schulte", difficulty);
   schulteFeedbackEl.innerHTML = `
     <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">${success
@@ -4643,8 +4674,43 @@ function syncSchulteControls() {
   schulteStopBtn.disabled = !state.schulte.active && !state.schulte.startedAt;
 }
 
-document.getElementById("reset-progress").addEventListener("click", async () => {
-  if (!window.confirm("Сбросить весь сохраненный прогресс?")) return;
+let progressResetMode = "all";
+const progressResetDialog = document.getElementById("progress-reset-dialog");
+const progressResetMessage = document.getElementById("progress-reset-message");
+
+document.getElementById("reset-progress").addEventListener("click", () => {
+  progressResetMode = document.getElementById("progress-mode").value;
+  const selectedOption = document.querySelector(`#progress-mode option[value="${progressResetMode}"]`);
+  const selectedLabel = selectedOption?.textContent?.trim() || "выбранного упражнения";
+  progressResetMessage.textContent = progressResetMode === "all"
+    ? "Будет удалена статистика и история попыток всех упражнений."
+    : `Будет удалена статистика и история попыток упражнения «${selectedLabel}».`;
+  progressResetDialog.showModal();
+});
+
+function closeProgressResetDialog() {
+  progressResetDialog.close();
+}
+
+document.getElementById("progress-reset-cancel").addEventListener("click", closeProgressResetDialog);
+document.getElementById("progress-reset-close").addEventListener("click", closeProgressResetDialog);
+progressResetDialog.addEventListener("click", (event) => {
+  if (event.target === progressResetDialog) closeProgressResetDialog();
+});
+
+document.getElementById("progress-reset-confirm").addEventListener("click", async () => {
+  closeProgressResetDialog();
+  const selectedMode = progressResetMode;
+
+  if (selectedMode !== "all") {
+    state.progress[selectedMode] = structuredClone(defaults[selectedMode]);
+    state.progress.sessions = state.progress.sessions.filter((entry) => entry.mode !== selectedMode);
+    persist();
+    await deleteRemoteProgress(selectedMode);
+    refreshProgressUi();
+    return;
+  }
+
   stopMathTimer();
   stopNumberTimer();
   stopWordTimer();
@@ -4660,11 +4726,7 @@ document.getElementById("reset-progress").addEventListener("click", async () => 
   state.progress = structuredClone(defaults);
   persist();
   await deleteRemoteProgress();
-  updateMathBestTime();
-  updateNumberBestTime();
-  updateWordBestTime();
-  updateSchulteBestTime();
-  updateExamBestTime();
+  refreshProgressUi();
   renderProgress();
 });
 
@@ -4675,6 +4737,14 @@ function applyModeResult(mode, success, extra = {}) {
   addResultToProgress(state.progress, mode, success, extra, new Date().toISOString());
 
   persist();
+  updateMathBestTime();
+  updateNumberBestTime();
+  updateWordBestTime();
+  updateSchulteBestTime();
+  updateWhatWordBestTime();
+  updateBaldaBestTime();
+  updateAttentionBestTime();
+  updateExamBestTime();
   renderProgress();
   saveRemoteAttempt(mode, success, extra);
 }
@@ -4697,6 +4767,13 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
     bucket.bestStreak = Math.max(bucket.bestStreak || 0, bucket.streak);
   } else {
     bucket.streak = 0;
+  }
+
+  if (success && extra.timeSec && mode !== "exam") {
+    const difficulty = extra.difficulty || "unknown";
+    bucket.bestTimeByDifficulty ||= {};
+    const previousDifficultyBest = bucket.bestTimeByDifficulty[difficulty] ?? Number.POSITIVE_INFINITY;
+    bucket.bestTimeByDifficulty[difficulty] = Math.min(previousDifficultyBest, extra.timeSec);
   }
 
   if (mode === "numbers") {
@@ -4737,13 +4814,17 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
   if (mode === "attention" && success && extra.timeSec) {
     const count = extra.count || 0;
     const total = extra.total || 0;
-    const isBetterScore = count > (bucket.bestCount || 0);
-    const isSameScoreFaster = count === (bucket.bestCount || 0)
-      && (bucket.bestTimeSec == null || extra.timeSec < bucket.bestTimeSec);
+    const difficulty = extra.difficulty || "unknown";
+    const levelCountKey = `bestCount_${difficulty}`;
+    const levelTotalKey = `bestTotal_${difficulty}`;
+    const levelTimeKey = `bestTime_${difficulty}`;
+    const isBetterScore = count > (bucket[levelCountKey] || 0);
+    const isSameScoreFaster = count === (bucket[levelCountKey] || 0)
+      && (bucket[levelTimeKey] == null || extra.timeSec < bucket[levelTimeKey]);
     if (isBetterScore || isSameScoreFaster) {
-      bucket.bestCount = count;
-      bucket.bestTotal = total;
-      bucket.bestTimeSec = extra.timeSec;
+      bucket[levelCountKey] = count;
+      bucket[levelTotalKey] = total;
+      bucket[levelTimeKey] = extra.timeSec;
     }
   }
   if (mode === "schulte" && success) {
@@ -4760,6 +4841,8 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
     success,
     at,
     score: extra.span || extra.count || extra.size || null,
+    difficulty: extra.difficulty || null,
+    difficulty: extra.difficulty || null,
   });
   progress.sessions = progress.sessions.slice(0, 20);
 }
@@ -4773,7 +4856,7 @@ async function saveRemoteAttempt(mode, success, score) {
     user_id: user.id,
     exercise: mode,
     success,
-    score: { ...(score && typeof score === "object" ? score : {}), difficulty: getExerciseDifficulty(mode) },
+    score: { ...(score && typeof score === "object" ? score : {}), difficulty: score?.difficulty || getExerciseDifficulty(mode) },
   });
   if (error) console.error("Не удалось сохранить попытку:", error.message);
 }
@@ -4782,6 +4865,10 @@ function getExerciseDifficulty(mode) {
   const ids = { math: "math-difficulty", numbers: "num-difficulty", words: "word-level", "guess-word": "guess-word-percent", "what-word": "what-word-difficulty", balda: "balda-difficulty", attention: "attention-difficulty", schulte: "schulte-difficulty" };
   const value = document.getElementById(ids[mode])?.value;
   if (!value) return "unknown";
+  if (mode === "numbers") return getNumberRecordDifficulty();
+  if (mode === "math" && !mathCustomSettingsEl.hidden) return "custom";
+  if (mode === "balda" && !baldaCustomSettingsEl.hidden) return "custom";
+  if (mode === "schulte" && !schulteCustomSettingsEl.hidden) return "custom";
   if (mode === "guess-word") return Number(value) <= 65 ? "easy" : Number(value) <= 70 ? "medium" : Number(value) <= 75 ? "hard" : "expert";
   if (mode === "math") return ({ easy: "easy", hard: "medium", medium: "hard", expert: "expert" })[value] || "unknown";
   if (mode === "words" && value === "easiest") return "easiest";
@@ -4800,12 +4887,14 @@ function syncPrivateTestMode() {
   }
 }
 
-async function deleteRemoteProgress() {
+async function deleteRemoteProgress(mode = null) {
   const auth = window.mnemonicAuth;
   const user = auth?.getUser();
   if (!user) return;
 
-  const { error } = await auth.client.from("attempts").delete().eq("user_id", user.id);
+  let query = auth.client.from("attempts").delete().eq("user_id", user.id);
+  if (mode) query = query.eq("exercise", mode);
+  const { error } = await query;
   if (error) console.error("Не удалось сбросить прогресс аккаунта:", error.message);
 }
 
@@ -4862,6 +4951,9 @@ function refreshProgressUi() {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
+  updateWhatWordBestTime();
+  updateBaldaBestTime();
+  updateAttentionBestTime();
   updateExamBestTime();
   renderProgress();
 }
@@ -4957,7 +5049,6 @@ function renderProgress() {
       metrics: [
         ["Серия", math.streak || 0],
         ["Текущая серия", math.streak || 0],
-        ["Рекорд", formatSeconds(math.bestTimeSec)],
         ["Попытки", math.attempts],
       ],
     },
@@ -4972,7 +5063,6 @@ function renderProgress() {
       metrics: [
         ["Серия", numbers.streak || 0],
         ["Лучший ряд", numbers.bestLength || 0],
-        ["Рекорд", formatSeconds(numbers.bestTimeSec)],
         ["Попытки", numbers.attempts],
       ],
     },
@@ -4987,7 +5077,6 @@ function renderProgress() {
       metrics: [
         ["Серия", words.streak || 0],
         ["Лучший объем", words.bestCount || 0],
-        ["Рекорд", formatSeconds(words.bestTimeSec)],
         ["Попытки", words.attempts],
       ],
     },
@@ -5001,7 +5090,6 @@ function renderProgress() {
       recordValue: formatSeconds(guessWord.bestTimeSec),
       metrics: [
         ["Текущая серия", guessWord.streak || 0],
-        ["Рекорд", formatSeconds(guessWord.bestTimeSec)],
       ],
     },
     "what-word": {
@@ -5015,7 +5103,6 @@ function renderProgress() {
       metrics: [
         ["Серия", whatWord.streak || 0],
         ["Текущая серия", whatWord.streak || 0],
-        ["Рекорд", formatSeconds(whatWord.bestTimeSec)],
         ["Попытки", whatWord.attempts],
       ],
     },
@@ -5027,18 +5114,17 @@ function renderProgress() {
       recordValue: formatSeconds(balda.bestTimeSec),
       metrics: [
         ["Текущая серия", balda.streak || 0],
-        ["Рекорд", formatSeconds(balda.bestTimeSec)],
       ],
     },
     attention: {
       label: "Детали на фото",
       correct: attention.correct,
       attempts: attention.attempts,
-      recordValue: formatAttentionRecord(attention),
+      recordValue: formatAttentionRecord(attention, getExerciseDifficulty("attention")),
       recordLabel: "Лучший результат",
       metrics: [
         ["Текущая серия", attention.streak || 0],
-        ["Лучший результат", formatAttentionRecord(attention)],
+        ["Лучший результат", formatAttentionRecord(attention, getExerciseDifficulty("attention"))],
       ],
     },
     schulte: {
@@ -5053,13 +5139,20 @@ function renderProgress() {
         ["Пройдено", schulte.correct || 0],
         ["Текущая серия", schulte.streak || 0],
         ["Размер", schulte.bestSize ? `${schulte.bestSize}x${schulte.bestSize}` : "--"],
-        ["Рекорд", formatSeconds(schulte.bestTimeSec)],
       ],
     },
   };
+  const selectedMode = document.getElementById("progress-mode").value;
+  const selectedDifficulty = selectedMode === "all" ? null : getExerciseDifficulty(selectedMode);
+  if (selectedMode !== "all") {
+    modeMap[selectedMode].metrics = modeMap[selectedMode].metrics.filter(([label]) => label !== "Лучший результат");
+    if (selectedMode === "attention") {
+      modeMap[selectedMode].metrics.push(["Лучший результат", formatAttentionRecord(state.progress.attention, selectedDifficulty)]);
+    }
+  }
   Object.entries(modeMap).forEach(([mode, item]) => {
     item.stopped = state.progress[mode].stopped || 0;
-    item.currentStreak = state.progress[mode].streak || 0;
+    item.bestStreak = state.progress[mode].bestStreak || 0;
   });
   const modeOrder = ["numbers", "words", "guess-word", "what-word", "math", "balda", "attention", "schulte"];
   const allAttempts = modeOrder.reduce((sum, mode) => sum + modeMap[mode].attempts, 0);
@@ -5068,7 +5161,11 @@ function renderProgress() {
   const bestMode = modeOrder.reduce((best, mode) => (
     modeMap[mode].correct > (best ? modeMap[best].correct : 0) ? mode : best
   ), null);
-  const selectedMode = document.getElementById("progress-mode").value;
+  const bestRecordDifficulty = selectedMode === "all" ? null : getExerciseDifficulty(selectedMode);
+  const resetProgressBtn = document.getElementById("reset-progress");
+  resetProgressBtn.textContent = selectedMode === "all"
+    ? "Сбросить весь прогресс"
+    : "Сбросить прогресс упражнения";
   const recentEntries = state.progress.sessions
     .filter((entry) => modeOrder.includes(entry.mode))
     .filter((entry) => selectedMode === "all" || entry.mode === selectedMode)
@@ -5093,6 +5190,9 @@ function renderProgress() {
       ["Неверно законченных упражнений", selected.attempts - selected.correct],
       ["Кол-во остановленных упражнений", selected.stopped],
     ];
+    if (selectedMode === "attention") {
+      selected.metrics.push(["Лучший результат", formatAttentionRecord(state.progress.attention, bestRecordDifficulty)]);
+    }
   }
   const selectedAcc = percentage(selected.correct, selected.attempts);
   if (selectedMode !== "all") selected.bestStreak = state.progress[selectedMode].bestStreak || 0;
@@ -5102,7 +5202,7 @@ function renderProgress() {
     selectedMode === "all" ? "общая точность" : "точность упражнения";
   document.getElementById("progress-summary-note").textContent = selectedMode === "all"
     ? (bestMode ? `Лучшее упражнение — ${modeMap[bestMode].label}` : "Пока нет верных решений")
-    : `Рекорд: ${selected.recordValue} · Лучшая серия: ${selected.bestStreak || 0}`;
+    : `Лучшая серия: ${selected.bestStreak || 0}`;
   document.getElementById("progress-bar-label").textContent = "Верно законченных упражнений";
   document.getElementById("progress-bar-value").textContent = `${selected.correct} из ${selected.attempts}`;
   const progressFill = document.getElementById("progress-bar-fill");
@@ -5122,6 +5222,31 @@ function renderProgress() {
     metricsEl.appendChild(item);
   });
 
+  const recordsEl = document.getElementById("progress-records");
+  const recordsPanelEl = document.getElementById("progress-records-panel");
+  recordsEl.replaceChildren();
+  recordsPanelEl.hidden = selectedMode === "all";
+  if (selectedMode !== "all") {
+    [
+      ["Лёгкий", "easy"],
+      ["Средний", "medium"],
+      ["Сложный", "hard"],
+      ["Эксперт", "expert"],
+    ].forEach(([label, difficulty]) => {
+      const row = document.createElement("div");
+      row.className = "progress-record-row";
+      const labelEl = document.createElement("span");
+      labelEl.textContent = label;
+      const valueEl = document.createElement("strong");
+      const recordValue = selectedMode === "attention"
+        ? formatAttentionRecord(state.progress.attention, difficulty)
+        : getModeBestTime(selectedMode, difficulty);
+      valueEl.textContent = selectedMode === "attention" ? recordValue : formatSeconds(recordValue);
+      row.append(labelEl, valueEl);
+      recordsEl.appendChild(row);
+    });
+  }
+
   const compareEl = document.getElementById("exercise-compare");
   compareEl.innerHTML = "";
   compareEl.hidden = selectedMode !== "all";
@@ -5139,13 +5264,10 @@ function renderProgress() {
       title.textContent = item.label;
       const stats = document.createElement("span");
       stats.className = "exercise-row-stats";
-      const record = document.createElement("span");
-      record.className = "exercise-row-record";
-      record.textContent = `Рекорд: ${item.recordValue}`;
       const streak = document.createElement("span");
       streak.className = "exercise-row-streak";
-      streak.textContent = `Текущая серия: ${item.currentStreak}`;
-      stats.append(record, streak);
+      streak.textContent = `Лучшая серия: ${item.bestStreak}`;
+      stats.append(streak);
       const bar = document.createElement("div");
       bar.className = "exercise-row-bar";
       const fill = document.createElement("span");
@@ -5202,9 +5324,12 @@ function formatSeconds(value) {
   return Number.isFinite(value) ? `${value.toFixed(1)}с` : "--";
 }
 
-function formatAttentionRecord(record) {
-  if (!record?.bestCount || !record?.bestTotal || !Number.isFinite(record?.bestTimeSec)) return "--";
-  return `${record.bestCount}/${record.bestTotal} · ${formatSeconds(record.bestTimeSec)}`;
+function formatAttentionRecord(record, difficulty) {
+  const bestCount = record?.[`bestCount_${difficulty}`];
+  const bestTotal = record?.[`bestTotal_${difficulty}`];
+  const bestTimeSec = record?.[`bestTime_${difficulty}`];
+  if (!bestCount || !bestTotal || !Number.isFinite(bestTimeSec)) return "--";
+  return `${bestCount}/${bestTotal} · ${formatSeconds(bestTimeSec)}`;
 }
 
 function formatShortDate(value) {
@@ -5230,16 +5355,23 @@ function loadProgress(storageKey = progressStorageKey()) {
     return {
       ...structuredClone(defaults),
       ...parsed,
-      math: { ...defaults.math, ...(parsed.math || {}) },
-      numbers: { ...defaults.numbers, ...(parsed.numbers || {}) },
-      words: { ...defaults.words, ...(parsed.words || {}) },
-      "guess-word": { ...defaults["guess-word"], ...(parsed["guess-word"] || {}) },
-      "what-word": { ...defaults["what-word"], ...(parsed["what-word"] || {}) },
+      math: { ...defaults.math, ...(parsed.math || {}), bestTimeByDifficulty: { ...defaults.math.bestTimeByDifficulty, ...(parsed.math?.bestTimeByDifficulty || {}) } },
+      numbers: {
+        ...defaults.numbers,
+        ...(parsed.numbers || {}),
+        bestTimeByDifficulty: {
+          ...defaults.numbers.bestTimeByDifficulty,
+          ...(parsed.numbers?.bestTimeByDifficulty || {}),
+        },
+      },
+      words: { ...defaults.words, ...(parsed.words || {}), bestTimeByDifficulty: { ...defaults.words.bestTimeByDifficulty, ...(parsed.words?.bestTimeByDifficulty || {}) } },
+      "guess-word": { ...defaults["guess-word"], ...(parsed["guess-word"] || {}), bestTimeByDifficulty: { ...defaults["guess-word"].bestTimeByDifficulty, ...(parsed["guess-word"]?.bestTimeByDifficulty || {}) } },
+      "what-word": { ...defaults["what-word"], ...(parsed["what-word"] || {}), bestTimeByDifficulty: { ...defaults["what-word"].bestTimeByDifficulty, ...(parsed["what-word"]?.bestTimeByDifficulty || {}) } },
       memory: { ...defaults.memory, ...(parsed.memory || {}) },
-      balda: { ...defaults.balda, ...(parsed.balda || {}) },
-      attention: { ...defaults.attention, ...(parsed.attention || {}) },
-      schulte: { ...defaults.schulte, ...(parsed.schulte || {}) },
-      exam: { ...defaults.exam, ...(parsed.exam || {}), levels: { ...defaults.exam.levels, ...(parsed.exam?.levels || {}) } },
+      balda: { ...defaults.balda, ...(parsed.balda || {}), bestTimeByDifficulty: { ...defaults.balda.bestTimeByDifficulty, ...(parsed.balda?.bestTimeByDifficulty || {}) } },
+      attention: { ...defaults.attention, ...(parsed.attention || {}), bestTimeByDifficulty: { ...defaults.attention.bestTimeByDifficulty, ...(parsed.attention?.bestTimeByDifficulty || {}) } },
+      schulte: { ...defaults.schulte, ...(parsed.schulte || {}), bestTimeByDifficulty: { ...defaults.schulte.bestTimeByDifficulty, ...(parsed.schulte?.bestTimeByDifficulty || {}) } },
+      exam: { ...defaults.exam, ...(parsed.exam || {}), bestTimeByDifficulty: { ...defaults.exam.bestTimeByDifficulty, ...(parsed.exam?.bestTimeByDifficulty || {}) }, levels: { ...defaults.exam.levels, ...(parsed.exam?.levels || {}) } },
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
   } catch {
@@ -5248,31 +5380,56 @@ function loadProgress(storageKey = progressStorageKey()) {
 }
 
 function updateWordBestTime() {
-  const best = state.progress.words.bestTimeSec;
+  const best = getModeBestTime("words", getExerciseDifficulty("words"));
   wordBestTimeEl.textContent = Number.isFinite(best)
     ? `Рекорд: ${best.toFixed(1)}с`
     : "Рекорд: --";
 }
 
 function updateMathBestTime() {
-  const best = state.progress.math.bestTimeSec;
+  const best = getModeBestTime("math", getExerciseDifficulty("math"));
   mathBestTimeEl.textContent = Number.isFinite(best)
     ? `Рекорд: ${best.toFixed(1)}с`
     : "Рекорд: --";
 }
 
 function updateNumberBestTime() {
-  const best = state.progress.numbers.bestTimeSec;
+  const best = getNumberBestTime(getNumberRecordDifficulty());
   numBestTimeEl.textContent = Number.isFinite(best)
     ? `Рекорд: ${best.toFixed(1)}с`
     : "Рекорд: --";
 }
 
+function getModeBestTime(mode, difficulty) {
+  return state.progress[mode]?.bestTimeByDifficulty?.[difficulty] ?? null;
+}
+
+function getNumberBestTime(difficulty) {
+  return state.progress.numbers.bestTimeByDifficulty?.[difficulty] ?? null;
+}
+
 function updateSchulteBestTime() {
-  const best = state.progress.schulte.bestTimeSec;
+  const best = getModeBestTime("schulte", getExerciseDifficulty("schulte"));
   schulteBestTimeEl.textContent = Number.isFinite(best)
     ? `Рекорд: ${best.toFixed(1)}с`
     : "Рекорд: --";
+}
+
+function updateWhatWordBestTime() {
+  const best = getModeBestTime("what-word", getExerciseDifficulty("what-word"));
+  const el = document.getElementById("what-word-best-time");
+  if (el) el.textContent = Number.isFinite(best) ? `Рекорд: ${best.toFixed(1)}с` : "Рекорд: --";
+}
+
+function updateBaldaBestTime() {
+  const best = getModeBestTime("balda", getExerciseDifficulty("balda"));
+  const el = document.getElementById("balda-best-time");
+  if (el) el.textContent = Number.isFinite(best) ? `Рекорд: ${best.toFixed(1)}с` : "Рекорд: --";
+}
+
+function updateAttentionBestTime() {
+  const el = document.getElementById("attention-best-time");
+  if (el) el.textContent = formatAttentionRecord(state.progress.attention, getExerciseDifficulty("attention"));
 }
 
 function persist() {
@@ -5417,6 +5574,9 @@ updateWordBestTime();
 updateWordDifficultyPreview();
 updateSchulteDifficultyPreview();
 updateSchulteBestTime();
+updateWhatWordBestTime();
+updateBaldaBestTime();
+updateAttentionBestTime();
 updateExamBestTime();
 syncMathControls();
 syncNumberControls();

@@ -741,6 +741,7 @@
             <select id="what-word-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
           </label>
         </div>
+        <span id="what-word-best-time" class="meta-chip">Рекорд: --</span>
         <div class="what-word-controls">
           <details class="math-difficulty-preview" open>
             <summary>Что будет в упражнении</summary>
@@ -778,6 +779,7 @@
               </select>
             </label>
           </div>
+          <span id="attention-best-time" class="meta-chip">Лучший результат: --</span>
           <details class="math-difficulty-preview attention-difficulty-preview" id="attention-difficulty-preview" open>
             <summary>Что будет в упражнении</summary>
             <div class="math-preview-content attention-preview-content" aria-live="polite">
@@ -1019,6 +1021,7 @@
               </select>
             </label>
           </div>
+          <span id="balda-best-time" class="meta-chip">Рекорд: --</span>
           <details class="math-difficulty-preview balda-difficulty-preview" id="balda-difficulty-preview" open>
             <summary>Что будет в упражнении</summary>
             <div class="math-preview-content" aria-live="polite">
@@ -1117,6 +1120,11 @@
           </section>
         </div>
 
+        <section class="progress-records-panel" id="progress-records-panel" hidden>
+          <h3 class="progress-records-title">Лучшее время</h3>
+          <div class="progress-records" id="progress-records"></div>
+        </section>
+
         <div class="exercise-compare" id="exercise-compare">
           <h3 class="exercise-compare-title">Точность по упражнениям</h3>
         </div>
@@ -1137,6 +1145,22 @@
         <div class="leaderboard-card"><p id="leaderboard-status" class="feedback">Загружаю рейтинг…</p><ol id="leaderboard-list" class="leaderboard-list"></ol></div>
       </section>
     </main>
+
+    <dialog class="auth-dialog progress-reset-dialog" id="progress-reset-dialog" aria-labelledby="progress-reset-title">
+      <section class="auth-card progress-reset-card">
+        <div class="auth-card-head">
+          <div>
+            <h2 id="progress-reset-title">Сбросить прогресс?</h2>
+            <p id="progress-reset-message">Это действие удалит сохраненную статистику.</p>
+          </div>
+          <button type="button" class="auth-close" id="progress-reset-close" aria-label="Закрыть">×</button>
+        </div>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-ghost" id="progress-reset-cancel">Отмена</button>
+          <button type="button" class="btn" id="progress-reset-confirm">Сбросить</button>
+        </div>
+      </section>
+    </dialog>
 
     <template id="memory-card-template">
       <article class="memory-card-item">
