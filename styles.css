@@ -1262,23 +1262,6 @@ label {
   grid-column: 1 / -1;
 }
 
-.math-choice-divider {
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.math-custom-choice,
-.num-custom-choice {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-}
-
-.math-custom-choice[hidden] {
-  display: none !important;
-}
-
 .math-start-row,
 .num-start-row {
   display: flex;
@@ -1289,30 +1272,6 @@ label {
 
 .math-start-btn {
   min-width: 150px;
-}
-
-.math-settings-controls {
-  justify-content: center;
-  margin-bottom: 0.75rem;
-}
-
-.math-action-controls.custom-mode .math-settings-controls {
-  order: 1;
-  margin-bottom: 0;
-}
-
-.math-action-controls.custom-mode .math-start-row {
-  order: 2;
-}
-
-.math-action-controls.custom-mode .math-custom-choice {
-  order: 3;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
-}
-
-.math-action-controls.custom-mode .math-mode-row {
-  display: flex;
 }
 
 #math-panel.math-stage-prep #math-task,
@@ -1459,29 +1418,6 @@ label {
 
 .num-start-btn {
   min-width: 150px;
-}
-
-.num-settings-controls {
-  justify-content: center;
-}
-
-.num-action-controls.custom-mode .num-settings-controls {
-  order: 1;
-  margin-bottom: 0;
-}
-
-.num-action-controls.custom-mode .num-start-row {
-  order: 2;
-}
-
-.num-action-controls.custom-mode .num-custom-choice {
-  order: 3;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
-}
-
-.num-action-controls.custom-mode .num-mode-row {
-  display: none;
 }
 
 #number-series-panel.num-stage-prep .metrics-row,
@@ -1746,16 +1682,6 @@ label {
   overflow-wrap: anywhere;
 }
 
-.word-custom-choice {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-}
-
-.word-custom-choice[hidden] {
-  display: none !important;
-}
-
 .word-start-row {
   display: flex;
   justify-content: center;
@@ -1767,33 +1693,13 @@ label {
   min-width: 150px;
 }
 
-.word-action-controls.custom-mode .word-settings-controls {
-  display: grid;
-  justify-content: center;
-  justify-items: stretch;
-  gap: 0.8rem;
-  order: 2;
-  margin-bottom: 0;
+#words-panel .word-ready-btn {
+  width: 100%;
+  margin-top: 0.75rem;
 }
 
-.word-action-controls.custom-mode .word-settings-controls label {
-  display: grid;
-  grid-template-columns: 130px minmax(120px, auto);
-  width: auto;
-}
-
-.word-action-controls.custom-mode .word-mode-row {
-  order: 1;
-}
-
-.word-action-controls.custom-mode .word-start-row {
-  order: 3;
-}
-
-.word-action-controls.custom-mode .word-custom-choice {
-  order: 4;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
+#words-panel .word-ready-btn[hidden] {
+  display: none !important;
 }
 
 #words-panel .metrics-row,
@@ -1884,16 +1790,6 @@ label {
   min-width: 0;
 }
 
-.schulte-custom-choice {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-}
-
-.schulte-custom-choice[hidden] {
-  display: none !important;
-}
-
 #schulte-difficulty-preview {
   order: 0;
 }
@@ -1914,11 +1810,6 @@ label {
   display: none !important;
 }
 
-.schulte-choice-divider {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .schulte-start-row {
   display: flex;
   justify-content: center;
@@ -1928,26 +1819,6 @@ label {
 
 .schulte-start-row .btn {
   min-width: 150px;
-}
-
-.schulte-action-controls.custom-mode .schulte-settings-controls {
-  display: flex;
-  justify-content: center;
-  order: 1;
-}
-
-.schulte-action-controls.custom-mode .schulte-start-row {
-  order: 2;
-}
-
-.schulte-action-controls.custom-mode .schulte-custom-choice {
-  order: 3;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
-}
-
-.schulte-action-controls.custom-mode .schulte-mode-row {
-  display: none;
 }
 
 #schulte-panel.schulte-stage-prep .schulte-metrics,
@@ -2214,10 +2085,6 @@ label {
 #balda-preview-examples span:last-child {
   grid-column: 1 / -1;
   text-align: center;
-}
-
-.balda-custom-choice[hidden] {
-  display: none !important;
 }
 
 #balda-panel:not(.balda-stage-task) #balda-stop {

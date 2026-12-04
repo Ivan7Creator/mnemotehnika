@@ -335,19 +335,10 @@ const mathDifficultyEl = document.getElementById("math-difficulty");
 const mathTotalRoundsEl = document.getElementById("math-total-rounds");
 const mathSeriesProgressEl = document.getElementById("math-series-progress");
 const mathReviewEl = document.getElementById("math-review");
-const mathDifficultyWrap = document.getElementById("math-difficulty-wrap");
-const mathDifficultyPreviewEl = document.getElementById("math-difficulty-preview");
 const mathPreviewTagsEl = document.getElementById("math-preview-tags");
 const mathPreviewNumberTypeEl = document.getElementById("math-preview-number-type");
 const mathPreviewRoundsEl = document.getElementById("math-preview-rounds");
 const mathPreviewExamplesEl = document.getElementById("math-preview-examples");
-const mathChoiceDividerEl = document.querySelector(".math-choice-divider");
-const mathCustomToggleBtn = document.getElementById("math-custom-toggle");
-const mathCustomSettingsEl = document.getElementById("math-custom-settings");
-const mathNumberSizeEl = document.getElementById("math-number-size");
-const mathOperationEl = document.getElementById("math-operation");
-const mathMulLimitWrap = document.getElementById("math-mul-limit-wrap");
-const mathMulLimitEl = document.getElementById("math-mul-limit");
 const mathNewBtn = document.getElementById("math-new");
 const mathAgainBtn = document.getElementById("math-again");
 const mathStopBtn = document.getElementById("math-stop");
@@ -359,14 +350,11 @@ mathSkipBtn.addEventListener("click", () => {
   if (state.math.answer === null) return;
   advanceMathSeries("Пропуск", false);
 });
-mathCustomToggleBtn.addEventListener("click", toggleCustomMathSettings);
 mathDifficultyEl.addEventListener("change", () => {
   updateMathDifficultyPreview();
   updateMathBestTime();
 });
 mathTotalRoundsEl.addEventListener("change", updateMathDifficultyPreview);
-mathNumberSizeEl.addEventListener("change", updateCustomMathControls);
-mathOperationEl.addEventListener("change", updateCustomMathControls);
 mathAnswer.addEventListener("input", () => {
   mathAnswer.classList.remove("is-invalid");
   mathAnswer.placeholder = "Введи ответ";
@@ -415,15 +403,6 @@ function clearMathInputError() {
 }
 
 function getMathTaskConfig() {
-  if (!mathCustomSettingsEl.hidden) {
-    const operation = mathOperationEl.value;
-    const bounds = mathNumberSizeEl.value === "two"
-      ? { min: 10, max: Number(mathMulLimitEl.value) || 20 }
-      : { min: 1, max: 9 };
-
-    return { operation, bounds };
-  }
-
   const difficulty = mathDifficultyEl.value;
   const operations = difficulty === "medium" || difficulty === "expert"
     ? ["mul"]
@@ -449,24 +428,6 @@ function getMathTaskConfig() {
   }
 
   return { operation, bounds: { min: 10, max: 99 } };
-}
-
-function toggleCustomMathSettings() {
-  setCustomMathSettingsVisible(mathCustomSettingsEl.hidden);
-}
-
-function setCustomMathSettingsVisible(visible) {
-  mathCustomSettingsEl.hidden = !visible;
-  mathCustomSettingsEl.closest(".math-action-controls").classList.toggle("custom-mode", visible);
-  mathDifficultyWrap.hidden = visible;
-  mathDifficultyPreviewEl.hidden = visible;
-  mathChoiceDividerEl.hidden = visible;
-  mathCustomToggleBtn.setAttribute("aria-expanded", String(visible));
-  mathCustomToggleBtn.classList.toggle("active", visible);
-  mathCustomToggleBtn.textContent = visible ? "Готовое упражнение" : "Свой пример";
-  updateCustomMathControls();
-  updateMathBestTime();
-  syncMathControls();
 }
 
 const mathDifficultyPreviews = {
@@ -511,11 +472,6 @@ function updateMathDifficultyPreview() {
     element.textContent = example;
     return element;
   }));
-}
-
-function updateCustomMathControls() {
-  const showRange = mathNumberSizeEl.value === "two";
-  mathMulLimitWrap.hidden = !showRange;
 }
 
 function buildMathTask(config = getMathTaskConfig()) {
@@ -688,10 +644,6 @@ function syncMathControls() {
   const hasActiveTask = state.math.seriesActive;
   mathNewBtn.disabled = hasActiveTask;
   mathDifficultyEl.disabled = hasActiveTask;
-  mathCustomToggleBtn.disabled = hasActiveTask;
-  mathNumberSizeEl.disabled = hasActiveTask;
-  mathOperationEl.disabled = hasActiveTask;
-  mathMulLimitEl.disabled = hasActiveTask;
   mathTotalRoundsEl.disabled = hasActiveTask;
   mathSubmitBtn.disabled = state.math.answer === null || !mathAnswer.value.trim();
   mathSkipBtn.disabled = state.math.answer === null;
@@ -712,29 +664,20 @@ const numAnswer = document.getElementById("num-answer");
 const numAnswerValidationEl = document.getElementById("num-answer-validation");
 const numSubmitBtn = numForm.querySelector('button[type="submit"]');
 const numSkipBtn = document.getElementById("num-skip");
-const numTotalRoundsEl = document.getElementById("num-total-rounds");
-const numDigitsCountEl = document.getElementById("num-digits-count");
-const numShowSecondsEl = document.getElementById("num-show-seconds");
 const numSeriesProgressEl = document.getElementById("num-series-progress");
 const numTimerEl = document.getElementById("num-timer");
 const numBestTimeEl = document.getElementById("num-best-time");
 const numReviewEl = document.getElementById("num-review");
 const numDifficultyEl = document.getElementById("num-difficulty");
-const numDifficultyWrap = document.getElementById("num-difficulty-wrap");
-const numDifficultyPreviewEl = document.getElementById("num-difficulty-preview");
 const numPreviewDigitsEl = document.getElementById("num-preview-digits");
 const numPreviewDurationEl = document.getElementById("num-preview-duration");
 const numPreviewExamplesEl = document.getElementById("num-preview-examples");
-const numChoiceDividerEl = document.querySelector(".num-choice-divider");
-const numCustomToggleBtn = document.getElementById("num-custom-toggle");
-const numCustomSettingsEl = document.getElementById("num-custom-settings");
 const numStartBtn = document.getElementById("num-start");
 const numAgainBtn = document.getElementById("num-again");
 const numNextBtn = document.getElementById("num-next");
 const numStopBtn = document.getElementById("num-stop");
 numStartBtn.addEventListener("click", startNumberSeries);
 numAgainBtn.addEventListener("click", resetNumberExercise);
-numCustomToggleBtn.addEventListener("click", toggleCustomNumberSettings);
 numNextBtn.addEventListener("click", runNextNumberRound);
 numStopBtn.addEventListener("click", stopNumberExercise);
 numSkipBtn.addEventListener("click", () => {
@@ -750,13 +693,6 @@ numDifficultyEl.addEventListener("change", () => {
   updateNumberDifficultyPreview();
   updateNumberBestTime();
 });
-numTotalRoundsEl.addEventListener("change", () => {
-  state.numbers.totalRounds = Number(numTotalRoundsEl.value) || 6;
-  if (!state.numbers.seriesActive) {
-    numSeriesProgressEl.textContent = `Ряд: 0/${state.numbers.totalRounds}`;
-  }
-});
-
 numForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.numbers.seriesActive || !state.numbers.awaitingAnswer || !state.numbers.value) return;
@@ -859,14 +795,6 @@ function clearNumberAnswerValidation() {
 }
 
 function getNumberSeriesConfig() {
-  if (!numCustomSettingsEl.hidden) {
-    return {
-      totalRounds: Number(numTotalRoundsEl.value) || 6,
-      digitsPerRound: Number(numDigitsCountEl.value) || 6,
-      showSeconds: Number(numShowSecondsEl.value) || 1,
-    };
-  }
-
   const presets = {
     easy: { totalRounds: 3, digitsPerRound: 3, showSeconds: 2 },
     medium: { totalRounds: 4, digitsPerRound: 4, showSeconds: 1.5 },
@@ -877,25 +805,7 @@ function getNumberSeriesConfig() {
 }
 
 function getNumberRecordDifficulty() {
-  return numCustomSettingsEl.hidden ? numDifficultyEl.value : "custom";
-}
-
-function toggleCustomNumberSettings() {
-  setCustomNumberSettingsVisible(numCustomSettingsEl.hidden);
-}
-
-function setCustomNumberSettingsVisible(visible) {
-  numCustomSettingsEl.hidden = !visible;
-  numCustomSettingsEl.closest(".num-action-controls").classList.toggle("custom-mode", visible);
-  numDifficultyWrap.hidden = visible;
-  numDifficultyPreviewEl.hidden = visible;
-  numChoiceDividerEl.hidden = visible;
-  numCustomToggleBtn.setAttribute("aria-expanded", String(visible));
-  numCustomToggleBtn.classList.toggle("active", visible);
-  numCustomToggleBtn.textContent = visible ? "Готовое упражнение" : "Свой пример";
-  updateNumberDifficultyPreview();
-  updateNumberBestTime();
-  syncNumberControls();
+  return numDifficultyEl.value;
 }
 
 const numberDifficultyPreviews = {
@@ -927,8 +837,6 @@ function updateNumberDifficultyPreview() {
   if (!state.numbers.seriesActive) {
     numSeriesProgressEl.textContent = `Ряд: 0/${config.totalRounds}`;
   }
-  if (!numCustomSettingsEl.hidden) return;
-
   const preview = numberDifficultyPreviews[numDifficultyEl.value] || numberDifficultyPreviews.easy;
   const createPill = (text) => {
     const element = document.createElement("span");
@@ -1107,10 +1015,6 @@ function syncNumberControls() {
   numSubmitBtn.textContent = isFinalRound ? "Проверить" : "Дальше";
   numStartBtn.disabled = state.numbers.seriesActive;
   numDifficultyEl.disabled = state.numbers.seriesActive;
-  numCustomToggleBtn.disabled = state.numbers.seriesActive;
-  numTotalRoundsEl.disabled = state.numbers.seriesActive;
-  numDigitsCountEl.disabled = state.numbers.seriesActive;
-  numShowSecondsEl.disabled = state.numbers.seriesActive;
   numSubmitBtn.disabled =
     !state.numbers.seriesActive
     || !state.numbers.awaitingAnswer
@@ -2703,22 +2607,14 @@ function normalizeMemoryCards(cards) {
     .filter((card) => card.number.length === 2 && card.texts.length === 3 && card.texts.every(Boolean) && card.image);
 }
 
-const wordDifficulty = document.getElementById("word-difficulty");
 const wordLanguageEl = document.getElementById("word-language");
 const wordLevelEl = document.getElementById("word-level");
-const wordLevelWrap = document.getElementById("word-level-wrap");
-const wordDifficultyPreviewEl = document.getElementById("word-difficulty-preview");
 const wordPreviewCountEl = document.getElementById("word-preview-count");
 const wordPreviewTypeEl = document.getElementById("word-preview-type");
 const wordPreviewDurationEl = document.getElementById("word-preview-duration");
 const wordPreviewDurationLabelEl = document.getElementById("word-preview-duration-label");
 const wordPreviewLanguageEl = document.getElementById("word-preview-language");
 const wordPreviewExamplesEl = document.getElementById("word-preview-examples");
-const wordChoiceDividerEl = document.querySelector(".word-choice-divider");
-const wordCustomToggleBtn = document.getElementById("word-custom-toggle");
-const wordCustomSettingsEl = document.getElementById("word-custom-settings");
-const wordTargetCountEl = document.getElementById("word-target-count");
-const wordShowSecondsEl = document.getElementById("word-show-seconds");
 const wordShowAllEl = document.getElementById("word-show-all");
 const wordTaskEl = document.getElementById("word-task");
 const wordForm = document.getElementById("word-form");
@@ -2729,12 +2625,13 @@ const wordSubmitBtn = wordForm.querySelector('button[type="submit"]');
 const wordReviewEl = document.getElementById("word-review");
 const wordStartBtn = document.getElementById("word-start");
 const wordAgainBtn = document.getElementById("word-again");
+const wordReadyBtn = document.getElementById("word-ready");
 const wordStopBtn = document.getElementById("word-stop");
 const wordTimerEl = document.getElementById("word-timer");
 const wordBestTimeEl = document.getElementById("word-best-time");
 wordStartBtn.addEventListener("click", startWordRound);
 wordAgainBtn.addEventListener("click", resetWordExercise);
-wordCustomToggleBtn.addEventListener("click", toggleCustomWordSettings);
+wordReadyBtn.addEventListener("click", finishWordMemorizing);
 wordStopBtn.addEventListener("click", stopWordExercise);
 wordAnswer.addEventListener("input", () => {
   clearWordInputError();
@@ -2866,14 +2763,6 @@ function startWordRound() {
 }
 
 function getWordConfig() {
-  if (!wordCustomSettingsEl.hidden) {
-    return {
-      targetCount: Number(wordTargetCountEl.value) || 20,
-      revealSeconds: Number(wordShowSecondsEl.value) || 3,
-      isComplex: wordDifficulty.value === "complex",
-    };
-  }
-
   const presets = {
     easy: { targetCount: 10, revealSeconds: 5, isComplex: false },
     medium: { targetCount: 20, revealSeconds: 4, isComplex: false },
@@ -2881,19 +2770,6 @@ function getWordConfig() {
     expert: { targetCount: 20, revealSeconds: 2, isComplex: true },
   };
   return presets[wordLevelEl.value] || presets.easy;
-}
-
-function toggleCustomWordSettings() {
-  const visible = wordCustomSettingsEl.hidden;
-  wordCustomSettingsEl.hidden = !visible;
-  wordCustomSettingsEl.closest(".word-action-controls").classList.toggle("custom-mode", visible);
-  wordLevelWrap.hidden = visible;
-  wordDifficultyPreviewEl.hidden = visible;
-  wordChoiceDividerEl.hidden = visible;
-  wordCustomToggleBtn.setAttribute("aria-expanded", String(visible));
-  wordCustomToggleBtn.classList.toggle("active", visible);
-  wordCustomToggleBtn.textContent = visible ? "Готовое упражнение" : "Свой пример";
-  if (!visible) updateWordDifficultyPreview();
 }
 
 const wordDifficultyPreviews = {
@@ -2928,7 +2804,6 @@ const wordDifficultyPreviews = {
 };
 
 function updateWordDifficultyPreview() {
-  if (!wordCustomSettingsEl.hidden) return;
   const preview = wordDifficultyPreviews[wordLevelEl.value] || wordDifficultyPreviews.easy;
   const language = wordLanguageEl.value === "en" ? "en" : "ru";
   const exampleWords = preview[language];
@@ -3004,11 +2879,6 @@ function scheduleWordRecallTransition(delaySeconds = state.words.revealSeconds) 
 
 function finishWordMemorizing() {
   if (!state.words.running || !state.words.value.length) return;
-  if (state.words.revealedCount < state.words.targetCount) {
-    wordFeedback.textContent = "Дождись окончания показа слов.";
-    wordFeedback.className = "feedback bad";
-    return;
-  }
   clearWordRevealTimer();
   state.words.phase = "recall";
   wordTaskEl.textContent = "Показ завершен";
@@ -3603,11 +3473,9 @@ function syncWordControls() {
   wordStartBtn.disabled = state.words.running;
   wordLanguageEl.disabled = state.words.running;
   wordLevelEl.disabled = state.words.running;
-  wordCustomToggleBtn.disabled = state.words.running;
-  wordDifficulty.disabled = state.words.running;
-  wordTargetCountEl.disabled = state.words.running;
-  wordShowSecondsEl.disabled = state.words.running;
   wordShowAllEl.disabled = state.words.running;
+  wordReadyBtn.hidden = state.words.phase !== "memorize";
+  wordReadyBtn.disabled = !state.words.running;
   wordSubmitBtn.disabled = state.words.phase !== "recall" || !wordAnswer.value.trim();
   wordStopBtn.disabled = !state.words.running && !state.words.startedAt;
   wordAnswer.disabled = state.words.phase !== "recall";
@@ -3615,16 +3483,12 @@ function syncWordControls() {
 
 const baldaStartBtn = document.getElementById("balda-start");
 const baldaDifficultyEl = document.getElementById("balda-difficulty");
-const baldaDifficultyWrap = document.getElementById("balda-difficulty-wrap");
 const baldaPreviewLengthEl = document.getElementById("balda-preview-length");
 const baldaPreviewStepsEl = document.getElementById("balda-preview-steps");
 const baldaPreviewExamplesEl = document.getElementById("balda-preview-examples");
-const baldaCustomToggleBtn = document.getElementById("balda-custom-toggle");
-const baldaCustomSettingsEl = document.getElementById("balda-custom-settings");
 const baldaStopBtn = document.getElementById("balda-stop");
 const baldaCheckBtn = document.getElementById("balda-check");
 const baldaSkipBtn = document.getElementById("balda-skip");
-const baldaWordLengthEl = document.getElementById("balda-word-length");
 const baldaForm = document.getElementById("balda-form");
 const baldaLadderEl = document.getElementById("balda-ladder");
 const baldaValidationEl = document.getElementById("balda-validation");
@@ -3635,7 +3499,6 @@ const baldaReviewEl = document.getElementById("balda-review");
 const baldaAgainBtn = document.getElementById("balda-again");
 
 baldaStartBtn.addEventListener("click", startBaldaGame);
-baldaCustomToggleBtn.addEventListener("click", toggleCustomBaldaSettings);
 baldaDifficultyEl.addEventListener("change", () => { updateBaldaDifficultyPreview(); updateBaldaBestTime(); });
 baldaStopBtn.addEventListener("click", stopBaldaGame);
 baldaAgainBtn.addEventListener("click", resetBaldaExercise);
@@ -3651,10 +3514,6 @@ baldaLadderEl.addEventListener("input", (event) => {
 });
 
 function getBaldaWordLength() {
-  if (!baldaCustomSettingsEl.hidden) {
-    return Number(baldaWordLengthEl.value) || 5;
-  }
-
   const wordLengths = { easy: 3, medium: 4, hard: 5 };
   return wordLengths[baldaDifficultyEl.value] || wordLengths.easy;
 }
@@ -3680,19 +3539,6 @@ function getPlayableBaldaChains(wordLength) {
 
 updateBaldaDifficultyPreview();
 
-function toggleCustomBaldaSettings() {
-  setCustomBaldaSettingsVisible(baldaCustomSettingsEl.hidden);
-}
-
-function setCustomBaldaSettingsVisible(visible) {
-  baldaCustomSettingsEl.hidden = !visible;
-  baldaDifficultyWrap.hidden = visible;
-  baldaCustomToggleBtn.setAttribute("aria-expanded", String(visible));
-  baldaCustomToggleBtn.classList.toggle("active", visible);
-  baldaCustomToggleBtn.textContent = visible ? "Выбрать сложность" : "Свой пример";
-  updateBaldaBestTime();
-}
-
 function startBaldaGame() {
   stopBaldaTimer();
   const selectedLength = getBaldaWordLength();
@@ -3712,10 +3558,8 @@ function startBaldaGame() {
   baldaForm.hidden = false;
   baldaStartBtn.disabled = true;
   baldaDifficultyEl.disabled = true;
-  baldaCustomToggleBtn.disabled = true;
   baldaCheckBtn.disabled = true;
   baldaSkipBtn.disabled = false;
-  baldaWordLengthEl.disabled = true;
   baldaStopBtn.disabled = false;
   baldaStartWordEl.textContent = `Начальное слово — ${state.balda.chain[0]}`;
   renderBaldaLadder();
@@ -3838,10 +3682,8 @@ function finishBaldaGame() {
   state.balda.active = false;
   baldaStartBtn.disabled = false;
   baldaDifficultyEl.disabled = false;
-  baldaCustomToggleBtn.disabled = false;
   baldaCheckBtn.disabled = true;
   baldaSkipBtn.disabled = true;
-  baldaWordLengthEl.disabled = false;
   baldaStopBtn.disabled = true;
   const difficulty = getExerciseDifficulty("balda");
   applyModeResult("balda", success, { timeSec: tookSec, difficulty });
@@ -3883,10 +3725,8 @@ function stopBaldaGame() {
   baldaLadderEl.innerHTML = "";
   baldaStartBtn.disabled = false;
   baldaDifficultyEl.disabled = false;
-  baldaCustomToggleBtn.disabled = false;
   baldaCheckBtn.disabled = true;
   baldaSkipBtn.disabled = true;
-  baldaWordLengthEl.disabled = false;
   baldaStopBtn.disabled = true;
   if (wasActive) {
     recordStoppedExercise("balda");
@@ -4338,17 +4178,11 @@ function revokeAttentionImageUrl() {
   }
 }
 
-const schulteSizeEl = document.getElementById("schulte-size");
-const schulteLettersEl = document.getElementById("schulte-letters");
 const schulteDifficultyEl = document.getElementById("schulte-difficulty");
 const schulteSymbolModeEl = document.getElementById("schulte-symbol-mode");
-const schulteDifficultyWrap = document.getElementById("schulte-difficulty-wrap");
 const schultePreviewSizeEl = document.getElementById("schulte-preview-size");
 const schultePreviewElementsEl = document.getElementById("schulte-preview-elements");
 const schultePreviewExamplesEl = document.getElementById("schulte-preview-examples");
-const schulteActionControlsEl = document.querySelector(".schulte-action-controls");
-const schulteCustomToggleBtn = document.getElementById("schulte-custom-toggle");
-const schulteCustomSettingsEl = document.getElementById("schulte-custom-settings");
 const schulteStartBtn = document.getElementById("schulte-start");
 const schulteNextEl = document.getElementById("schulte-next");
 const schulteTimerEl = document.getElementById("schulte-timer");
@@ -4359,33 +4193,13 @@ const schulteFeedbackEl = document.getElementById("schulte-feedback");
 const schulteStopBtn = document.getElementById("schulte-stop");
 const schulteAgainBtn = document.getElementById("schulte-again");
 
-schulteSizeEl.addEventListener("change", () => {
-  state.schulte.size = Number(schulteSizeEl.value) || 5;
-  if (!state.schulte.active && !state.schulte.values.length) {
-    renderSchulteBoard();
-  }
-});
-schulteLettersEl.addEventListener("change", () => {
-  state.schulte.useLetters = schulteLettersEl.checked;
-  state.schulte.symbolMode = schulteLettersEl.checked ? "mixed" : "numbers";
-  if (!state.schulte.active) renderSchulteBoard();
-});
 schulteStartBtn.addEventListener("click", startSchulteRound);
-schulteCustomToggleBtn.addEventListener("click", toggleCustomSchulteSettings);
 schulteStopBtn.addEventListener("click", stopSchulteExercise);
 schulteAgainBtn.addEventListener("click", resetSchulteExercise);
 schulteDifficultyEl.addEventListener("change", () => { updateSchulteDifficultyPreview(); updateSchulteBestTime(); });
 schulteSymbolModeEl.addEventListener("change", updateSchulteDifficultyPreview);
 
 function getSchulteConfig() {
-  if (!schulteCustomSettingsEl.hidden) {
-    return {
-      size: Number(schulteSizeEl.value) || 5,
-      useLetters: schulteLettersEl.checked,
-      symbolMode: schulteLettersEl.checked ? "mixed" : "numbers",
-    };
-  }
-
   const presets = {
     easy: { size: 4 },
     medium: { size: 5 },
@@ -4438,17 +4252,6 @@ function updateSchulteDifficultyPreview() {
     ? preview.mixedExamples
     : symbolMode === "letters" ? preview.letterExamples : preview.numberExamples;
   schultePreviewExamplesEl.replaceChildren(...examples.map(createPill));
-}
-
-function toggleCustomSchulteSettings() {
-  const visible = schulteCustomSettingsEl.hidden;
-  schulteCustomSettingsEl.hidden = !visible;
-  schulteDifficultyWrap.hidden = visible;
-  schulteCustomToggleBtn.setAttribute("aria-expanded", String(visible));
-  schulteCustomToggleBtn.classList.toggle("active", visible);
-  schulteActionControlsEl.classList.toggle("custom-mode", visible);
-  schulteCustomToggleBtn.textContent = visible ? "Выбрать сложность" : "Свой пример";
-  updateSchulteBestTime();
 }
 
 function startSchulteRound() {
@@ -4672,9 +4475,6 @@ function syncSchulteControls() {
   schulteStartBtn.disabled = state.schulte.active;
   schulteDifficultyEl.disabled = state.schulte.active;
   schulteSymbolModeEl.disabled = state.schulte.active;
-  schulteCustomToggleBtn.disabled = state.schulte.active;
-  schulteSizeEl.disabled = state.schulte.active;
-  schulteLettersEl.disabled = state.schulte.active;
   schulteStopBtn.disabled = !state.schulte.active && !state.schulte.startedAt;
 }
 
@@ -4867,9 +4667,6 @@ function getExerciseDifficulty(mode) {
   const value = document.getElementById(ids[mode])?.value;
   if (!value) return "unknown";
   if (mode === "numbers") return getNumberRecordDifficulty();
-  if (mode === "math" && !mathCustomSettingsEl.hidden) return "custom";
-  if (mode === "balda" && !baldaCustomSettingsEl.hidden) return "custom";
-  if (mode === "schulte" && !schulteCustomSettingsEl.hidden) return "custom";
   if (mode === "guess-word") return Number(value) <= 65 ? "easy" : Number(value) <= 70 ? "medium" : Number(value) <= 75 ? "hard" : "expert";
   if (mode === "math") return ({ easy: "easy", hard: "medium", medium: "hard", expert: "expert" })[value] || "unknown";
   return value;

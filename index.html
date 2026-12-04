@@ -277,41 +277,6 @@
               <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples" id="math-preview-examples" aria-label="Примеры заданий"></div></div>
             </div>
           </details>
-          <div class="math-custom-choice" hidden>
-            <span class="math-choice-divider">или</span>
-            <button type="button" id="math-custom-toggle" class="btn btn-ghost" aria-expanded="false" aria-controls="math-custom-settings">Свой пример</button>
-          </div>
-          <div class="controls math-settings-controls" id="math-custom-settings" hidden>
-            <label>
-              Числа
-              <select id="math-number-size">
-                <option value="one" selected>Однозначные</option>
-                <option value="two">Двузначные</option>
-              </select>
-            </label>
-            <label>
-              Операция
-              <select id="math-operation">
-                <option value="add" selected>Сложение</option>
-                <option value="sub">Вычитание</option>
-                <option value="mul">Умножение</option>
-              </select>
-            </label>
-            <label id="math-mul-limit-wrap" hidden>
-              Диапазон
-              <select id="math-mul-limit">
-                <option value="20">Числа до 20</option>
-                <option value="30">Числа до 30</option>
-                <option value="40">Числа до 40</option>
-                <option value="50">Числа до 50</option>
-                <option value="60">Числа до 60</option>
-                <option value="70">Числа до 70</option>
-                <option value="80">Числа до 80</option>
-                <option value="90">Числа до 90</option>
-                <option value="100">Числа до 100</option>
-              </select>
-            </label>
-          </div>
           <div class="math-start-row">
             <button type="button" id="math-new" class="btn math-start-btn">Решать</button>
           </div>
@@ -387,35 +352,6 @@
               <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples" id="num-preview-examples" aria-label="Примеры числовых рядов"></div></div>
             </div>
           </details>
-          <div class="num-custom-choice" hidden>
-            <span class="num-choice-divider">или</span>
-            <button type="button" id="num-custom-toggle" class="btn btn-ghost" aria-expanded="false" aria-controls="num-custom-settings">Свой пример</button>
-          </div>
-          <div class="controls num-settings-controls" id="num-custom-settings" hidden>
-            <label>
-              Кол-во рядов
-              <select id="num-total-rounds">
-                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                <option value="4">4</option><option value="5">5</option><option value="6" selected>6</option>
-                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-              </select>
-            </label>
-            <label>
-              Длина ряда
-              <select id="num-digits-count">
-                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                <option value="4">4</option><option value="5">5</option><option value="6" selected>6</option>
-              </select>
-            </label>
-            <label>
-              Показ (сек)
-              <select id="num-show-seconds">
-                <option value="0.2">0.2</option><option value="0.4">0.4</option><option value="0.6">0.6</option>
-                <option value="0.8">0.8</option><option value="1" selected>1.0</option><option value="1.2">1.2</option>
-                <option value="1.4">1.4</option><option value="1.6">1.6</option><option value="1.8">1.8</option><option value="2">2.0</option>
-              </select>
-            </label>
-          </div>
           <div class="num-start-row">
             <button type="button" id="num-start" class="btn num-start-btn">Решать</button>
           </div>
@@ -597,6 +533,7 @@
             <li>Выбери уровень сложности и язык слов.</li>
             <li>Запомни слова в том порядке, в котором они появляются.</li>
             <li>Введи слова и проверь, правильно ли ты всё запомнил.</li>
+            <li>Если готов раньше, то нажми кнопку «Готов».</li>
           </ol>
         </details>
         <div class="word-action-controls">
@@ -647,33 +584,6 @@
               <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples word-preview-examples" id="word-preview-examples" aria-label="Примеры слов"></div></div>
             </div>
           </details>
-          <div class="word-custom-choice" hidden>
-            <span class="word-choice-divider">или</span>
-            <button type="button" id="word-custom-toggle" class="btn btn-ghost" aria-expanded="false" aria-controls="word-custom-settings">Свой пример</button>
-          </div>
-          <div class="controls word-settings-controls" id="word-custom-settings" hidden>
-            <label>
-              Тип слов
-              <select id="word-difficulty">
-                <option value="simple" selected>Простые</option>
-                <option value="complex">Сложные</option>
-              </select>
-            </label>
-            <label>
-              Кол-во слов
-              <select id="word-target-count">
-                <option value="2">2</option><option value="10">10</option><option value="20" selected>20</option>
-              </select>
-            </label>
-            <label>
-              Показ (сек)
-              <select id="word-show-seconds">
-                <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
-                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-              </select>
-            </label>
-          </div>
           <div class="word-start-row">
             <button type="button" id="word-start" class="btn word-start-btn">Решать</button>
           </div>
@@ -692,6 +602,7 @@
           <p id="word-answer-validation" class="field-validation" aria-live="polite"></p>
           <button class="btn" type="submit">Проверить</button>
         </form>
+        <button type="button" id="word-ready" class="btn word-ready-btn" hidden>Готов</button>
         <button type="button" id="word-stop" class="btn btn-stop">Закончить упражнение</button>
         <div id="word-result" class="math-result word-result">
           <h3>Тренировка завершена</h3>
@@ -864,30 +775,6 @@
               <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples schulte-preview-examples" id="schulte-preview-examples" aria-label="Примеры элементов таблицы"></div></div>
             </div>
           </details>
-          <div class="schulte-custom-choice" hidden>
-            <span class="schulte-choice-divider">или</span>
-            <button
-              type="button"
-              id="schulte-custom-toggle"
-              class="btn btn-ghost"
-              aria-expanded="false"
-              aria-controls="schulte-custom-settings"
-            >Свой пример</button>
-          </div>
-          <div class="controls schulte-settings-controls" id="schulte-custom-settings" hidden>
-            <label>
-              Размер
-              <select id="schulte-size">
-                <option value="4">4 x 4</option>
-                <option value="5" selected>5 x 5</option>
-                <option value="6">6 x 6</option>
-              </select>
-            </label>
-            <label class="schulte-letters-option">
-              <input type="checkbox" id="schulte-letters" />
-              Буквы
-            </label>
-          </div>
           <div class="schulte-start-row">
             <button type="button" id="schulte-start" class="btn">Решать</button>
           </div>
@@ -1036,25 +923,6 @@
           <div class="balda-start-row">
             <button type="button" id="balda-start" class="btn">Решать</button>
           </div>
-          <div class="balda-custom-choice" hidden>
-            <button
-              type="button"
-              id="balda-custom-toggle"
-              class="btn btn-ghost"
-              aria-expanded="false"
-              aria-controls="balda-custom-settings"
-            >Свой пример</button>
-          </div>
-        </div>
-        <div class="controls balda-settings-controls" id="balda-custom-settings" hidden>
-          <label>
-            Кол-во букв
-            <select id="balda-word-length">
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5" selected>5</option>
-            </select>
-          </label>
         </div>
         <form id="balda-form" class="balda-form" hidden novalidate>
           <div id="balda-start-word" class="challenge challenge-hint balda-start-word">Начальное слово — маска</div>
