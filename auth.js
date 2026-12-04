@@ -22,10 +22,15 @@ const adminClose = document.getElementById("admin-close");
 const adminMessage = document.getElementById("admin-message");
 const adminSummary = document.getElementById("admin-summary");
 const adminUsers = document.getElementById("admin-users");
+const adminDeleteDialog = document.getElementById("admin-delete-dialog");
+const adminDeleteDescription = document.getElementById("admin-delete-description");
+const adminDeleteMessage = document.getElementById("admin-delete-message");
+const adminDeleteConfirm = document.getElementById("admin-delete-confirm");
 
 let authMode = "login";
 let currentUser = null;
 let currentRole = "user";
+let pendingDeleteUserId = null;
 
 window.mnemonicAuth = {
   client: supabaseClient,
@@ -38,6 +43,9 @@ accountButton.addEventListener("click", () => {
 });
 authClose.addEventListener("click", () => authDialog.close());
 adminClose.addEventListener("click", () => adminDialog.close());
+document.getElementById("admin-delete-close").addEventListener("click", () => adminDeleteDialog.close());
+document.getElementById("admin-delete-cancel").addEventListener("click", () => adminDeleteDialog.close());
+adminDeleteConfirm.addEventListener("click", deleteSelectedAdminUser);
 authAdmin.addEventListener("click", () => {
   authDialog.close();
   adminDialog.showModal();
@@ -49,15 +57,48 @@ authSwitch.addEventListener("click", () => {
   renderAuthState();
 });
 
+authEmail.addEventListener("input", () => {
+  authMessage.textContent = "";
+  authMessage.className = "auth-message";
+});
+authPassword.addEventListener("input", () => {
+  authMessage.textContent = "";
+  authMessage.className = "auth-message";
+});
+
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   authMessage.textContent = "";
+  authMessage.className = "auth-message";
+
+  const email = authEmail.value.trim();
+  if (!email) {
+    authMessage.textContent = "Введите ваш e-mail.";
+    authEmail.focus();
+    return;
+  }
+  if (authEmail.validity.typeMismatch) {
+    authMessage.textContent = "Введите корректный e-mail.";
+    authEmail.focus();
+    return;
+  }
+  if (!authPassword.value) {
+    authMessage.textContent = "Введите пароль.";
+    authPassword.focus();
+    return;
+  }
+  if (authMode === "register" && authPassword.value.length < 6) {
+    authMessage.textContent = "Пароль должен содержать не менее 6 символов.";
+    authPassword.focus();
+    return;
+  }
+
   authSubmit.disabled = true;
 
   try {
     if (authMode === "register") {
       const { data, error } = await supabaseClient.auth.signUp({
-        email: authEmail.value.trim(),
+        email,
         password: authPassword.value,
         options: { data: { display_name: authName.value.trim() } },
       });
@@ -68,7 +109,7 @@ authForm.addEventListener("submit", async (event) => {
       }
     } else {
       const { error } = await supabaseClient.auth.signInWithPassword({
-        email: authEmail.value.trim(),
+        email,
         password: authPassword.value,
       });
       if (error) throw error;
@@ -131,8 +172,8 @@ function renderAuthState() {
   authSubmit.textContent = registering ? "Зарегистрироваться" : "Войти";
   authSubmit.hidden = false;
   authSwitch.textContent = registering
-    ? "Войти"
-    : "Зарегистрироваться";
+    ? "Уже есть аккаунт? Войти"
+    : "Нет аккаунта? Зарегистрироваться";
   authSwitch.hidden = false;
   authAdmin.hidden = true;
   authSignout.hidden = true;
@@ -202,6 +243,13 @@ async function loadAdminDashboard() {
       role.className = "admin-role";
       role.textContent = "Администратор";
       identity.appendChild(role);
+    } else {
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "btn btn-ghost admin-delete-user";
+      removeButton.textContent = "Удалить";
+      removeButton.addEventListener("click", () => confirmAdminUserDeletion(profile));
+      identity.appendChild(removeButton);
     }
 
     card.append(
@@ -212,6 +260,42 @@ async function loadAdminDashboard() {
     );
     adminUsers.appendChild(card);
   });
+}
+
+function confirmAdminUserDeletion(profile) {
+  pendingDeleteUserId = profile.id;
+  adminDeleteDescription.textContent = `${profile.display_name || "Без имени"} · ${profile.email || "Email не указан"}. Аккаунт и связанный прогресс будут удалены.`;
+  adminDeleteMessage.textContent = "";
+  adminDeleteMessage.className = "auth-message";
+  adminDeleteConfirm.disabled = false;
+  adminDeleteDialog.showModal();
+}
+
+async function deleteSelectedAdminUser() {
+  if (!pendingDeleteUserId || !currentUser || currentRole !== "admin") return;
+  adminDeleteConfirm.disabled = true;
+  adminDeleteMessage.textContent = "Удаляю пользователя…";
+  adminDeleteMessage.className = "auth-message ok";
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error("Сессия истекла. Войдите снова.");
+    const response = await fetch("/api/admin-delete-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId: pendingDeleteUserId }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Не удалось удалить пользователя.");
+    pendingDeleteUserId = null;
+    adminDeleteDialog.close();
+    await loadAdminDashboard();
+  } catch (error) {
+    adminDeleteMessage.textContent = error.message || "Не удалось удалить пользователя.";
+    adminDeleteMessage.className = "auth-message";
+  } finally {
+    adminDeleteConfirm.disabled = false;
+  }
 }
 
 function adminStat(label, value) {

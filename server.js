@@ -9,6 +9,7 @@ import {
   nodeRequestToWebRequest,
   sendWebResponseToNode,
 } from "./lib/attention-api.js";
+import { handleDeleteUserRequest } from "./lib/admin-api.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,6 +44,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && req.url?.startsWith("/api/random-attention-image")) {
       const response = await handleRandomAttentionImageRequest(nodeRequestToWebRequest(req));
+      await sendWebResponseToNode(res, response);
+      return;
+    }
+    if (req.url === "/api/admin-delete-user") {
+      const response = await handleDeleteUserRequest(nodeRequestToWebRequest(req, `http://localhost:${PORT}`));
       await sendWebResponseToNode(res, response);
       return;
     }
