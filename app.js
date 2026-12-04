@@ -1,5 +1,4 @@
 const STORAGE_KEY = "mnemonic_lab_progress_v1";
-const PRIVATE_TESTER_EMAIL = "712.altair@gmail.com";
 const MEMORY_CARDS_KEY = "mnemonic_lab_memory_cards_v1";
 const LEGACY_MEMORY_PROFILES_KEY = "memory-number-cards-by-login";
 const LEGACY_MEMORY_CARDS_KEY = "memory-number-cards";
@@ -2772,9 +2771,18 @@ wordForm.addEventListener("submit", (event) => {
   const inputWords = normalizeWords(wordAnswer.value);
   const expected = state.words.value.map(normalizeWordToken);
   let hitByPosition = 0;
+  let correctlyRememberedWords = 0;
   for (let i = 0; i < expected.length; i += 1) {
     if (inputWords[i] === expected[i]) hitByPosition += 1;
   }
+  const unmatchedInputs = [...inputWords];
+  expected.forEach((word) => {
+    const matchIndex = unmatchedInputs.indexOf(word);
+    if (matchIndex !== -1) {
+      correctlyRememberedWords += 1;
+      unmatchedInputs.splice(matchIndex, 1);
+    }
+  });
   const perfect = hitByPosition === expected.length && inputWords.length === expected.length;
   const elapsedSec = stopWordTimer();
   const difficulty = getExerciseDifficulty("words");
@@ -2784,7 +2792,8 @@ wordForm.addEventListener("submit", (event) => {
   const bestTimeSec = getModeBestTime("words", difficulty);
   wordFeedback.innerHTML = `
     <span class="math-result-title">${perfect ? "Верно!" : "Неверно"}</span>
-    <span class="math-result-answer">Правильных слов: ${hitByPosition}/${expected.length}</span>
+    <span class="math-result-answer">Верно запомненных слов: ${correctlyRememberedWords}/${expected.length}</span>
+    <span class="math-result-answer">Верно запомненных последовательно слов: ${hitByPosition}/${expected.length}</span>
     ${perfect ? `<span class="math-result-details">
       <span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(elapsedSec)}</strong></span>
       <span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span>
@@ -2866,7 +2875,6 @@ function getWordConfig() {
   }
 
   const presets = {
-    easiest: { targetCount: 2, revealSeconds: 2, isComplex: false },
     easy: { targetCount: 10, revealSeconds: 5, isComplex: false },
     medium: { targetCount: 20, revealSeconds: 4, isComplex: false },
     hard: { targetCount: 10, revealSeconds: 3, isComplex: true },
@@ -2889,13 +2897,6 @@ function toggleCustomWordSettings() {
 }
 
 const wordDifficultyPreviews = {
-  easiest: {
-    count: "2",
-    type: "Простые",
-    duration: "2 сек.",
-    ru: ["лес", "мост"],
-    en: ["forest", "bridge"],
-  },
   easy: {
     count: "10",
     type: "Простые",
@@ -3282,8 +3283,8 @@ function setGuessWordStage(stage) {
 
 let whatWordPools = {
   easy: ["воображение", "последовательность", "взаимодействие", "достопримечательность", "целеустремлённость", "самосовершенствование", "неопределённость", "производительность", "мировоззрение", "интеллектуальность"],
-  medium: ["библиотека", "самолёт", "путешествие", "зеркало", "календарь", "профессия", "природа", "воскресенье", "апельсин", "университет"],
-  hard: ["карандаш", "малина", "корова", "машина", "дорога", "ромашка", "помидор", "телефон", "молоко", "подарок"],
+  medium: ["карандаш", "малина", "корова", "машина", "дорога", "ромашка", "помидор", "телефон", "молоко", "подарок"],
+  hard: ["библиотека", "самолёт", "путешествие", "зеркало", "календарь", "профессия", "природа", "воскресенье", "апельсин", "университет"],
 };
 const whatWordPanelEl = document.getElementById("what-word-panel");
 const whatWordDifficultyEl = document.getElementById("what-word-difficulty");
@@ -3864,7 +3865,8 @@ function renderBaldaReview(rows) {
 }
 
 function formatReviewAnswer(value) {
-  return String(value || "пропуск").toLocaleLowerCase("ru-RU");
+  const text = String(value || "пропуск").toLocaleLowerCase("ru-RU");
+  return text === "пропуск" ? "Пропуск" : text;
 }
 
 function isLongReviewWord(...values) {
@@ -4735,7 +4737,6 @@ document.getElementById("progress-reset-confirm").addEventListener("click", asyn
 document.getElementById("progress-mode").addEventListener("change", renderProgress);
 
 function applyModeResult(mode, success, extra = {}) {
-  if (mode === "words" && wordLevelEl.value === "easiest") return;
   addResultToProgress(state.progress, mode, success, extra, new Date().toISOString());
 
   persist();
@@ -4759,7 +4760,6 @@ function recordStoppedExercise(mode) {
 }
 
 function addResultToProgress(progress, mode, success, extra = {}, at = new Date().toISOString()) {
-  if (mode === "words" && (extra.difficulty === "easiest" || extra.privateTest)) return;
   const bucket = progress[mode];
   bucket.attempts += 1;
   if (success) {
@@ -4872,20 +4872,7 @@ function getExerciseDifficulty(mode) {
   if (mode === "schulte" && !schulteCustomSettingsEl.hidden) return "custom";
   if (mode === "guess-word") return Number(value) <= 65 ? "easy" : Number(value) <= 70 ? "medium" : Number(value) <= 75 ? "hard" : "expert";
   if (mode === "math") return ({ easy: "easy", hard: "medium", medium: "hard", expert: "expert" })[value] || "unknown";
-  if (mode === "words" && value === "easiest") return "easiest";
   return value;
-}
-
-function syncPrivateTestMode() {
-  const option = wordLevelEl.querySelector('option[value="easiest"]');
-  const email = window.mnemonicAuth?.getUser()?.email?.toLowerCase();
-  const allowed = email === PRIVATE_TESTER_EMAIL;
-  option.hidden = !allowed;
-  option.disabled = !allowed;
-  if (!allowed && wordLevelEl.value === "easiest") {
-    wordLevelEl.value = "easy";
-    updateWordDifficultyPreview();
-  }
 }
 
 async function deleteRemoteProgress(mode = null) {
@@ -5022,7 +5009,6 @@ document.getElementById("leaderboard-exercise")?.addEventListener("change", load
 document.getElementById("leaderboard-difficulty")?.addEventListener("change", loadLeaderboard);
 
 window.addEventListener("mnemonic-auth-changed", (event) => {
-  syncPrivateTestMode();
   syncProgressForUser(event.detail?.user || null);
   if (window.location.hash === "#leaderboard") loadLeaderboard();
 });
@@ -5227,12 +5213,15 @@ function renderProgress() {
   recordsEl.replaceChildren();
   recordsPanelEl.hidden = selectedMode === "all";
   if (selectedMode !== "all") {
-    [
+    const recordDifficulties = selectedMode === "what-word"
+      ? [["Лёгкий", "easy"], ["Средний", "medium"], ["Сложный", "hard"]]
+      : [
       ["Лёгкий", "easy"],
       ["Средний", "medium"],
       ["Сложный", "hard"],
       ["Эксперт", "expert"],
-    ].forEach(([label, difficulty]) => {
+    ];
+    recordDifficulties.forEach(([label, difficulty]) => {
       const row = document.createElement("div");
       row.className = "progress-record-row";
       const labelEl = document.createElement("span");
@@ -5581,4 +5570,3 @@ resetSchulteExercise();
 memoryRender();
 memoryResetTrainerState();
 renderProgress();
-syncPrivateTestMode();
