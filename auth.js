@@ -6,7 +6,6 @@ const accountButton = document.getElementById("account-button");
 const authDialog = document.getElementById("auth-dialog");
 const authForm = document.getElementById("auth-form");
 const authTitle = document.getElementById("auth-title");
-const authSubtitle = document.getElementById("auth-subtitle");
 const authNameField = document.getElementById("auth-name-field");
 const authName = document.getElementById("auth-name");
 const authEmail = document.getElementById("auth-email");
@@ -148,7 +147,6 @@ function renderAuthState() {
     const name = currentUser.user_metadata?.display_name || currentUser.email || "Аккаунт";
     accountButton.textContent = name;
     authTitle.textContent = name;
-    authSubtitle.textContent = currentUser.email || "Вы вошли в аккаунт.";
     authNameField.hidden = true;
     authEmail.closest("label").hidden = true;
     authPassword.closest("label").hidden = true;
@@ -162,9 +160,6 @@ function renderAuthState() {
   accountButton.textContent = "Войти";
   const registering = authMode === "register";
   authTitle.textContent = registering ? "Регистрация" : "Вход";
-  authSubtitle.textContent = registering
-    ? "Создай аккаунт, чтобы сохранять прогресс."
-    : "Войди, чтобы продолжить тренировки.";
   authNameField.hidden = !registering;
   authEmail.closest("label").hidden = false;
   authPassword.closest("label").hidden = false;
@@ -202,7 +197,7 @@ async function loadAdminDashboard() {
 
   const [profilesResult, attemptsResult] = await Promise.all([
     supabaseClient.from("profiles").select("id, email, display_name, role, created_at").order("created_at"),
-    supabaseClient.from("attempts").select("user_id, success, created_at").order("created_at", { ascending: false }),
+    supabaseClient.from("attempts").select("user_id, exercise, success, score, created_at").order("created_at", { ascending: false }),
   ]);
 
   const error = profilesResult.error || attemptsResult.error;
@@ -216,18 +211,43 @@ async function loadAdminDashboard() {
   const attempts = attemptsResult.data || [];
   const statsByUser = new Map();
   attempts.forEach((attempt) => {
-    const stats = statsByUser.get(attempt.user_id) || { attempts: 0, correct: 0, lastAt: null };
-    stats.attempts += 1;
-    if (attempt.success) stats.correct += 1;
+    const stats = statsByUser.get(attempt.user_id) || {
+      correct: 0,
+      incorrect: 0,
+      stopped: 0,
+      lastAt: null,
+      records: new Map(),
+    };
+    const score = attempt.score && typeof attempt.score === "object" ? attempt.score : {};
+    if (score.status === "stopped") {
+      stats.stopped += 1;
+    } else if (attempt.success) {
+      stats.correct += 1;
+    } else {
+      stats.incorrect += 1;
+    }
     if (!stats.lastAt) stats.lastAt = attempt.created_at;
+    if (attempt.success && score.status !== "stopped") {
+      updateAdminRecord(stats.records, attempt.exercise, score);
+    }
     statsByUser.set(attempt.user_id, stats);
   });
 
   adminMessage.textContent = "";
-  adminSummary.textContent = `Пользователей: ${profiles.length} · Попыток: ${attempts.length}`;
+  const totals = [...statsByUser.values()].reduce((sum, stats) => ({
+    correct: sum.correct + stats.correct,
+    incorrect: sum.incorrect + stats.incorrect,
+    stopped: sum.stopped + stats.stopped,
+  }), { correct: 0, incorrect: 0, stopped: 0 });
+  adminSummary.textContent = `Пользователей: ${profiles.length} · Верно: ${totals.correct} · Неверно: ${totals.incorrect} · Остановлено: ${totals.stopped}`;
   profiles.forEach((profile) => {
-    const stats = statsByUser.get(profile.id) || { attempts: 0, correct: 0, lastAt: null };
-    const accuracy = stats.attempts ? Math.round((stats.correct / stats.attempts) * 100) : 0;
+    const stats = statsByUser.get(profile.id) || {
+      correct: 0,
+      incorrect: 0,
+      stopped: 0,
+      lastAt: null,
+      records: new Map(),
+    };
     const card = document.createElement("article");
     card.className = "admin-user";
 
@@ -254,12 +274,88 @@ async function loadAdminDashboard() {
 
     card.append(
       identity,
-      adminStat("Попытки", stats.attempts),
-      adminStat("Точность", `${accuracy}%`),
-      adminStat("Последняя", stats.lastAt ? formatAdminDate(stats.lastAt) : "—"),
+      adminStat("Верно", stats.correct),
+      adminStat("Неверно", stats.incorrect),
+      adminStat("Остановлено", stats.stopped),
     );
+    card.appendChild(adminRecordDetails(stats.records));
     adminUsers.appendChild(card);
   });
+}
+
+const adminRecordExercises = [
+  { id: "math", label: "Счёт в уме", difficulties: ["easy", "medium", "hard", "expert"] },
+  { id: "numbers", label: "Числовой ряд", difficulties: ["easy", "medium", "hard", "expert"] },
+  { id: "words", label: "Запоминание слов", difficulties: ["easy", "medium", "hard", "expert"] },
+  { id: "guess-word", label: "Угадай слово", difficulties: ["easy", "medium", "hard", "expert"] },
+  { id: "what-word", label: "Что за слово?", difficulties: ["easy", "medium", "hard"] },
+  { id: "balda", label: "Балда", difficulties: ["easy", "medium", "hard"] },
+  { id: "attention", label: "Детали на фото", difficulties: ["easy", "medium", "hard"] },
+  { id: "schulte", label: "Таблицы Шульте", difficulties: ["easy", "medium", "hard"] },
+];
+const adminDifficultyLabels = { easy: "Лёгкая", medium: "Средняя", hard: "Сложная", expert: "Экспертная" };
+
+function updateAdminRecord(records, exercise, score) {
+  const definition = adminRecordExercises.find((item) => item.id === exercise);
+  const difficulty = score.difficulty;
+  if (!definition || !definition.difficulties.includes(difficulty)) return;
+
+  const timeSec = Number(score.timeSec);
+  if (!Number.isFinite(timeSec) || timeSec <= 0) return;
+  const key = `${exercise}:${difficulty}`;
+  const previous = records.get(key);
+  if (exercise === "attention") {
+    const count = Number(score.count) || 0;
+    const total = Number(score.total) || 0;
+    if (!previous || count > previous.count || (count === previous.count && timeSec < previous.timeSec)) {
+      records.set(key, { count, total, timeSec });
+    }
+  } else if (!previous || timeSec < previous.timeSec) {
+    records.set(key, { timeSec });
+  }
+}
+
+function adminRecordDetails(records) {
+  const details = document.createElement("details");
+  details.className = "admin-records";
+  const summary = document.createElement("summary");
+  summary.textContent = "Личные рекорды";
+  details.appendChild(summary);
+
+  const list = document.createElement("div");
+  list.className = "admin-record-list";
+  adminRecordExercises.forEach((exercise) => {
+    const row = document.createElement("div");
+    row.className = "admin-record-exercise";
+    const name = document.createElement("strong");
+    name.textContent = exercise.label;
+    const levels = document.createElement("div");
+    levels.className = "admin-record-levels";
+    exercise.difficulties.forEach((difficulty) => {
+      const record = records.get(`${exercise.id}:${difficulty}`);
+      const value = record
+        ? exercise.id === "attention"
+          ? `${record.count}/${record.total} · ${formatAdminSeconds(record.timeSec)}`
+          : formatAdminSeconds(record.timeSec)
+        : "—";
+      const level = document.createElement("div");
+      level.className = "admin-record-level";
+      const label = document.createElement("span");
+      label.textContent = adminDifficultyLabels[difficulty];
+      const result = document.createElement("strong");
+      result.textContent = value;
+      level.append(label, result);
+      levels.appendChild(level);
+    });
+    row.append(name, levels);
+    list.appendChild(row);
+  });
+  details.appendChild(list);
+  return details;
+}
+
+function formatAdminSeconds(value) {
+  return `${Number(value).toFixed(1)}с`;
 }
 
 function confirmAdminUserDeletion(profile) {

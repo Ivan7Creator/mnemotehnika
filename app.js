@@ -4557,6 +4557,7 @@ function recordStoppedExercise(mode) {
   bucket.stopped = (bucket.stopped || 0) + 1;
   persist();
   renderProgress();
+  saveRemoteAttempt(mode, false, { difficulty: getExerciseDifficulty(mode), status: "stopped" });
 }
 
 function addResultToProgress(progress, mode, success, extra = {}, at = new Date().toISOString()) {
@@ -4724,6 +4725,10 @@ async function syncProgressForUser(user) {
   const remoteProgress = structuredClone(defaults);
   rows.forEach((row) => {
     const score = row.score && typeof row.score === "object" ? row.score : {};
+    if (score.status === "stopped") {
+      if (remoteProgress[row.exercise]) remoteProgress[row.exercise].stopped += 1;
+      return;
+    }
     addResultToProgress(remoteProgress, row.exercise, Boolean(row.success), score, row.created_at);
   });
   state.progress = remoteProgress;
@@ -4773,6 +4778,7 @@ async function loadLeaderboard() {
   const ranking = new Map();
   (attemptsResult.data || []).forEach((attempt) => {
     const score = normalizeAttemptScore(attempt.score);
+    if (score.status === "stopped") return;
     const difficulty = score.difficulty || attempt.difficulty || "unknown";
     if (exerciseFilter !== "all" && attempt.exercise !== exerciseFilter) return;
     if (difficultyFilter !== "all" && difficulty !== difficultyFilter) return;
