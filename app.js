@@ -3287,7 +3287,6 @@ let whatWordPools = {
 };
 const whatWordPanelEl = document.getElementById("what-word-panel");
 const whatWordDifficultyEl = document.getElementById("what-word-difficulty");
-const whatWordCountEl = document.getElementById("what-word-count");
 const whatWordPreviewCountEl = document.getElementById("what-word-preview-count");
 const whatWordPreviewExamplesEl = document.getElementById("what-word-preview-examples");
 const whatWordStartBtn = document.getElementById("what-word-start");
@@ -3307,7 +3306,7 @@ function consonantsOnly(word) {
 
 function updateWhatWordPreview() {
   const level = whatWordDifficultyEl.value;
-  whatWordPreviewCountEl.textContent = whatWordCountEl.value;
+  whatWordPreviewCountEl.textContent = getWhatWordCount(level);
   whatWordPreviewExamplesEl.replaceChildren(...whatWordPools[level].slice(0, 3).map((word) => {
     const example = document.createElement("span");
     const consonants = consonantsOnly(word);
@@ -3315,6 +3314,10 @@ function updateWhatWordPreview() {
     if (consonants.length >= 11) example.classList.add("what-word-preview-long");
     return example;
   }));
+}
+
+function getWhatWordCount(level = whatWordDifficultyEl.value) {
+  return { easy: 3, medium: 4, hard: 5 }[level] || 3;
 }
 
 function renderWhatWordTask() {
@@ -3372,7 +3375,7 @@ async function loadWhatWordPools() {
 }
 
 function startWhatWordExercise() {
-  const count = Number(whatWordCountEl.value) || 5;
+  const count = getWhatWordCount();
   state.whatWord.words = shuffle(whatWordPools[whatWordDifficultyEl.value] || whatWordPools.easy).slice(0, count);
   state.whatWord.index = 0;
   state.whatWord.correct = 0;
@@ -3445,7 +3448,6 @@ function setWhatWordStage(stage) {
 }
 
 whatWordDifficultyEl.addEventListener("change", updateWhatWordPreview);
-whatWordCountEl.addEventListener("change", updateWhatWordPreview);
 whatWordStartBtn.addEventListener("click", startWhatWordExercise);
 document.getElementById("what-word-stop").addEventListener("click", stopWhatWordExercise);
 document.getElementById("what-word-again").addEventListener("click", resetWhatWordExercise);
@@ -3866,7 +3868,7 @@ function formatReviewAnswer(value) {
 }
 
 function isLongReviewWord(...values) {
-  return values.some((value) => String(value || "").trim().length >= 12);
+  return values.some((value) => String(value || "").trim().length >= 9);
 }
 
 function stopBaldaGame() {

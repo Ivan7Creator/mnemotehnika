@@ -3789,7 +3789,17 @@ textarea[aria-invalid="true"] {
   display: flex;
   width: 100%;
   background: #f7efe1;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.word-review-row.word-review-long .word-chip {
+  width: 100%;
+  min-height: 38px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .word-chip.actual.ok {
