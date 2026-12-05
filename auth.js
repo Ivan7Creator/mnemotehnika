@@ -19,7 +19,6 @@ const authAdmin = document.getElementById("auth-admin");
 const adminDialog = document.getElementById("admin-dialog");
 const adminClose = document.getElementById("admin-close");
 const adminMessage = document.getElementById("admin-message");
-const adminSummary = document.getElementById("admin-summary");
 const adminUsers = document.getElementById("admin-users");
 const adminDeleteDialog = document.getElementById("admin-delete-dialog");
 const adminDeleteDescription = document.getElementById("admin-delete-description");
@@ -192,7 +191,6 @@ async function refreshCurrentRole() {
 async function loadAdminDashboard() {
   adminMessage.textContent = "Загружаю пользователей…";
   adminMessage.className = "auth-message ok";
-  adminSummary.textContent = "";
   adminUsers.innerHTML = "";
 
   const [profilesResult, attemptsResult] = await Promise.all([
@@ -234,12 +232,6 @@ async function loadAdminDashboard() {
   });
 
   adminMessage.textContent = "";
-  const totals = [...statsByUser.values()].reduce((sum, stats) => ({
-    correct: sum.correct + stats.correct,
-    incorrect: sum.incorrect + stats.incorrect,
-    stopped: sum.stopped + stats.stopped,
-  }), { correct: 0, incorrect: 0, stopped: 0 });
-  adminSummary.textContent = `Пользователей: ${profiles.length} · Верно: ${totals.correct} · Неверно: ${totals.incorrect} · Остановлено: ${totals.stopped}`;
   profiles.forEach((profile) => {
     const stats = statsByUser.get(profile.id) || {
       correct: 0,
@@ -263,22 +255,31 @@ async function loadAdminDashboard() {
       role.className = "admin-role";
       role.textContent = "Администратор";
       identity.appendChild(role);
-    } else {
+    }
+
+    const sectionHeading = document.createElement("strong");
+    sectionHeading.className = "admin-section-heading";
+    sectionHeading.textContent = "Общая статистика";
+    card.append(
+      identity,
+      sectionHeading,
+      adminStat("Верно", stats.correct),
+      adminStat("Неверно", stats.incorrect),
+      adminStat("Остановлено", stats.stopped),
+      adminRecordDetails(stats.records),
+    );
+
+    if (profile.role !== "admin") {
       const removeButton = document.createElement("button");
       removeButton.type = "button";
       removeButton.className = "btn btn-ghost admin-delete-user";
       removeButton.textContent = "Удалить";
       removeButton.addEventListener("click", () => confirmAdminUserDeletion(profile));
-      identity.appendChild(removeButton);
+      const actions = document.createElement("div");
+      actions.className = "admin-user-actions";
+      actions.appendChild(removeButton);
+      card.appendChild(actions);
     }
-
-    card.append(
-      identity,
-      adminStat("Верно", stats.correct),
-      adminStat("Неверно", stats.incorrect),
-      adminStat("Остановлено", stats.stopped),
-    );
-    card.appendChild(adminRecordDetails(stats.records));
     adminUsers.appendChild(card);
   });
 }

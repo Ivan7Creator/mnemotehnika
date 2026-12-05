@@ -247,7 +247,7 @@ function openTrainerPage(key) {
   trainerCurrentName.textContent = title || "Тренажёр";
   trainerDetailTitle.textContent = title || "Тренажёр";
   trainerDetailDescription.textContent = description || "";
-  trainerStepsEl.hidden = key === "progress";
+  trainerStepsEl.hidden = key === "progress" || key === "leaderboard";
   setTrainerStage(1);
   if (key === "math") setMathStage(state.math.answer === null ? "prep" : "task");
   if (key === "number-series") setNumberStage(state.numbers.phase);
@@ -332,7 +332,6 @@ const mathSkipBtn = document.getElementById("math-skip");
 const mathTimerEl = document.getElementById("math-timer");
 const mathBestTimeEl = document.getElementById("math-best-time");
 const mathDifficultyEl = document.getElementById("math-difficulty");
-const mathTotalRoundsEl = document.getElementById("math-total-rounds");
 const mathSeriesProgressEl = document.getElementById("math-series-progress");
 const mathReviewEl = document.getElementById("math-review");
 const mathPreviewTagsEl = document.getElementById("math-preview-tags");
@@ -348,13 +347,12 @@ mathAgainBtn.addEventListener("click", resetMathExercise);
 mathStopBtn.addEventListener("click", stopMathExercise);
 mathSkipBtn.addEventListener("click", () => {
   if (state.math.answer === null) return;
-  advanceMathSeries("Пропуск", false);
+  advanceMathSeries("пропуск", false);
 });
 mathDifficultyEl.addEventListener("change", () => {
   updateMathDifficultyPreview();
   updateMathBestTime();
 });
-mathTotalRoundsEl.addEventListener("change", updateMathDifficultyPreview);
 mathAnswer.addEventListener("input", () => {
   mathAnswer.classList.remove("is-invalid");
   mathAnswer.placeholder = "Введи ответ";
@@ -466,7 +464,7 @@ function updateMathDifficultyPreview() {
   };
   mathPreviewTagsEl.replaceChildren(...preview.tags.map(createPill));
   mathPreviewNumberTypeEl.replaceChildren(createPill(preview.numberType));
-  mathPreviewRoundsEl.replaceChildren(createPill(mathTotalRoundsEl.value));
+  mathPreviewRoundsEl.replaceChildren(createPill("5"));
   mathPreviewExamplesEl.replaceChildren(...preview.examples.map((example) => {
     const element = document.createElement("span");
     element.textContent = example;
@@ -493,7 +491,7 @@ function generateMathTask() {
   stopMathTimer();
   state.math.seriesActive = true;
   state.math.seriesIndex = 0;
-  state.math.totalRounds = Number(mathTotalRoundsEl.value) || 1;
+  state.math.totalRounds = 5;
   state.math.correctInSeries = 0;
   state.math.reviewRows = [];
   state.math.taskConfig = getMathTaskConfig();
@@ -644,7 +642,6 @@ function syncMathControls() {
   const hasActiveTask = state.math.seriesActive;
   mathNewBtn.disabled = hasActiveTask;
   mathDifficultyEl.disabled = hasActiveTask;
-  mathTotalRoundsEl.disabled = hasActiveTask;
   mathSubmitBtn.disabled = state.math.answer === null || !mathAnswer.value.trim();
   mathSkipBtn.disabled = state.math.answer === null;
   mathStopBtn.disabled = state.math.answer === null && !state.math.startedAt;
@@ -682,7 +679,7 @@ numNextBtn.addEventListener("click", runNextNumberRound);
 numStopBtn.addEventListener("click", stopNumberExercise);
 numSkipBtn.addEventListener("click", () => {
   if (!state.numbers.seriesActive || !state.numbers.awaitingAnswer || !state.numbers.value) return;
-  advanceNumberSeries("Пропуск");
+  advanceNumberSeries("пропуск");
 });
 numAnswer.addEventListener("input", () => {
   limitNumberSeriesInput(numAnswer);
@@ -983,7 +980,7 @@ function setNumberStage(stage) {
 function renderNumberReview(reviewRows) {
   const rows = [];
   for (const row of reviewRows) {
-    const actual = row.actual || "Пропуск";
+    const actual = row.actual || "пропуск";
     rows.push(`
       <div class="num-review-row ${row.correct ? "is-ok" : "is-bad"}">
         <div class="num-review-index">${row.index}</div>
@@ -1210,14 +1207,14 @@ examForm.addEventListener("submit", async (event) => {
     reviewRows = task.words.map((word, index) => ({
       index: index + 1,
       expected: word,
-      actual: actualWords[index] || "Пропущено",
+      actual: actualWords[index] || "пропуск",
       correct: actualWords[index] === expectedWords[index],
     }));
   } else if (task.kind === "guess-word" || task.kind === "what-word") {
     const expectedWord = task.words[task.roundIndex] || "";
     const actualWord = normalizeWordToken(rawValue);
     const roundCorrect = actualWord === normalizeWordToken(expectedWord);
-    task.answers.push({ expected: expectedWord, actual: actualWord || "Пропущено", correct: roundCorrect });
+    task.answers.push({ expected: expectedWord, actual: actualWord || "пропуск", correct: roundCorrect });
 
     if (task.roundIndex < task.words.length - 1) {
       task.roundIndex += 1;
@@ -1287,7 +1284,7 @@ examForm.addEventListener("submit", async (event) => {
 });
 
 function finishExamRoundTask(task) {
-  const skipped = task.answers.length > 0 && task.answers.every((answer) => answer.actual === "Пропущено");
+  const skipped = task.answers.length > 0 && task.answers.every((answer) => answer.actual === "пропуск");
   const correct = !skipped && task.answers.every((answer) => answer.correct);
   const isMath = task.kind === "math";
   const expected = task.answers
@@ -1726,7 +1723,7 @@ function skipExamTask() {
     kind: skippedTask.kind,
     prompt: getExamTaskPrompt(skippedTask),
     expected: reviewRows[0]?.expected || "",
-    actual: "Пропущено",
+    actual: "пропуск",
     correct: false,
     skipped: true,
     reviewRows,
@@ -1747,7 +1744,7 @@ function skipExamRound() {
 
 function skipExamCurrentRound(task) {
   const roundIndex = task.roundIndex;
-  let answer = { actual: "Пропущено", correct: false };
+  let answer = { actual: "пропуск", correct: false };
 
   if (task.kind === "math") {
     const round = task.rounds[roundIndex];
@@ -1791,7 +1788,7 @@ function getSkippedExamReviewRows(task) {
   const skipped = (expected, index, extra = {}) => ({
     index: index + 1,
     expected,
-    actual: "Пропущено",
+    actual: "пропуск",
     correct: false,
     ...extra,
   });
@@ -1806,8 +1803,8 @@ function getSkippedExamReviewRows(task) {
     return task.words.map((word, index) => skipped(word, index));
   }
   if (task.kind === "balda") return task.chain.slice(1).map((word, index) => skipped(word, index));
-  if (task.kind === "schulte") return [{ index: 1, expected: "Таблица пройдена", actual: "Пропущено", correct: false }];
-  return [{ index: 1, expected: "—", actual: "Пропущено", correct: false }];
+  if (task.kind === "schulte") return [{ index: 1, expected: "Таблица пройдена", actual: "пропуск", correct: false }];
+  return [{ index: 1, expected: "—", actual: "пропуск", correct: false }];
 }
 
 function isCurrentExamReveal(task, revealToken) {
@@ -2065,11 +2062,11 @@ function renderExamReview(results) {
 function renderExamExerciseReview(result, label) {
   const rows = result.reviewRows?.length
     ? result.reviewRows
-    : [{ index: 1, expected: result.expected || "—", actual: result.actual || "Пропущено", correct: result.correct }];
+    : [{ index: 1, expected: result.expected || "—", actual: result.actual || "пропуск", correct: result.correct }];
   const correctCount = rows.filter((row) => row.correct).length;
   const total = rows.length;
   const feedbackClass = result.skipped ? "skipped" : result.correct ? "ok" : "bad";
-  const statusText = result.skipped ? "Пропуск упражнения" : result.correct ? "Верно!" : "Неверно";
+  const statusText = result.skipped ? "пропуск упражнения" : result.correct ? "Верно!" : "Неверно";
   const resultLabel = result.skipped ? "" : getExamReviewResultLabel(result, correctCount, total);
 
   return `
@@ -2098,7 +2095,7 @@ function getExamReviewResultLabel(result, correctCount, total) {
 }
 
 function getExamSummaryStatus(result) {
-  if (result.skipped) return "Пропуск";
+  if (result.skipped) return "пропуск";
   const rows = result.reviewRows || [];
   if (rows.length > 1) return `${rows.filter((row) => row.correct).length}/${rows.length}`;
   return result.correct ? "Верно" : "Неверно";
@@ -2112,7 +2109,7 @@ function renderExamReviewRows(kind, rows) {
         <div class="num-review-index">${row.index}</div>
         <div class="num-review-columns">
           <div class="num-review-col"><span class="num-review-label">Правильный ответ</span><span class="num-chip expected">${escapeHtml(row.expected)}</span></div>
-          <div class="num-review-col"><span class="num-review-label">Твой ответ</span><span class="num-chip actual ${row.correct ? "ok" : "bad"}">${escapeHtml(row.actual || "Пропуск")}</span></div>
+          <div class="num-review-col"><span class="num-review-label">Твой ответ</span><span class="num-chip actual ${row.correct ? "ok" : "bad"}">${escapeHtml(row.actual || "пропуск")}</span></div>
         </div>
       </div>`).join("")}</div></div>`;
   }
@@ -2120,7 +2117,7 @@ function renderExamReviewRows(kind, rows) {
   const isWordReview = ["words", "guess-word", "what-word", "balda"].includes(kind);
   return `<div class="word-review"><div class="word-review-head"><strong>Разбор упражнения</strong></div><div class="word-review-grid">${rows.map((row) => {
     const expected = kind === "math" ? `${row.expression || ""} = ${row.expected}` : row.expected;
-    const actual = isWordReview ? formatReviewAnswer(row.actual) : (row.actual || "Пропущено");
+    const actual = isWordReview ? formatReviewAnswer(row.actual) : (row.actual || "пропуск");
     const long = isWordReview && isLongReviewWord(row.expected, row.actual) ? " word-review-long" : "";
     return `<div class="word-review-row ${row.correct ? "is-ok" : "is-bad"}${long}">
       <div class="word-review-index">${row.index}</div>
@@ -2951,8 +2948,8 @@ function setWordStage(stage) {
 let guessWordPool = ["дедушка", "фонарь", "путешествие", "малина", "самолёт", "библиотека", "карандаш", "облако", "костёр", "черепаха"];
 const guessWordPanelEl = document.getElementById("guess-word-panel");
 const guessWordPercentEl = document.getElementById("guess-word-percent");
-const guessWordTargetCountEl = document.getElementById("guess-word-count");
 const guessWordPreviewPercentEl = document.getElementById("guess-word-preview-percent");
+const guessWordPreviewCountEl = document.getElementById("guess-word-preview-count");
 const guessWordPreviewExamplesEl = document.getElementById("guess-word-preview-examples");
 const guessWordStartBtn = document.getElementById("guess-word-start");
 const guessWordMaskEl = document.getElementById("guess-word-mask");
@@ -2969,7 +2966,6 @@ const guessWordSkipBtn = document.getElementById("guess-word-skip");
 guessWordPercentEl.addEventListener("change", () => {
   updateGuessWordPreview();
 });
-guessWordTargetCountEl.addEventListener("change", updateGuessWordPreview);
 guessWordStartBtn.addEventListener("click", startGuessWordRound);
 document.getElementById("guess-word-again").addEventListener("click", resetGuessWordExercise);
 document.getElementById("guess-word-stop").addEventListener("click", stopGuessWordExercise);
@@ -3012,13 +3008,13 @@ function syncGuessWordSubmitState() {
   guessWordSubmitBtn.disabled = !state.guessWord.active || !guessWordAnswerEl.value.trim();
 }
 
-function advanceGuessWord(correct, actual = "Пропущено") {
+function advanceGuessWord(correct, actual = "пропуск") {
   if (!state.guessWord.active) return;
   const expected = state.guessWord.words[state.guessWord.index];
   state.guessWord.reviewRows.push({
     index: state.guessWord.index + 1,
     expected,
-    actual: actual || "Пропущено",
+    actual: actual || "пропуск",
     correct,
   });
   if (correct) state.guessWord.correct += 1;
@@ -3037,6 +3033,7 @@ function advanceGuessWord(correct, actual = "Пропущено") {
   applyModeResult("guess-word", success, { count: state.guessWord.correct, timeSec: tookSec, difficulty });
   const bestTimeSec = getModeBestTime("guess-word", difficulty);
   state.guessWord.active = false;
+  guessWordPercentEl.disabled = false;
   guessWordFeedbackEl.innerHTML = `<span class="math-result-title">${success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Угадано слов: ${state.guessWord.correct}/${state.guessWord.words.length}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
   guessWordFeedbackEl.className = `feedback ${success ? "ok" : "bad"}`;
   renderGuessWordReview();
@@ -3045,12 +3042,13 @@ function advanceGuessWord(correct, actual = "Пропущено") {
 guessWordAnswerEl.addEventListener("input", clearGuessWordInputError);
 
 function startGuessWordRound() {
-  state.guessWord.words = shuffle(guessWordPool).slice(0, Number(guessWordTargetCountEl.value) || 5);
+  state.guessWord.words = shuffle(guessWordPool).slice(0, getGuessWordCount());
   state.guessWord.index = 0;
   state.guessWord.correct = 0;
   state.guessWord.reviewRows = [];
   state.guessWord.active = true;
   state.guessWord.startedAt = Date.now();
+  guessWordPercentEl.disabled = true;
   guessWordFeedbackEl.textContent = "";
   guessWordReviewEl.hidden = true;
   guessWordReviewEl.innerHTML = "";
@@ -3065,7 +3063,7 @@ function startGuessWordRound() {
 function renderGuessWordTask() {
   const word = state.guessWord.words[state.guessWord.index] || "";
   guessWordValueEl.textContent = word;
-  guessWordMaskEl.style.setProperty("--guess-word-hidden", `${Number(guessWordPercentEl.value) || 80}%`);
+  guessWordMaskEl.style.setProperty("--guess-word-hidden", `${Number(guessWordPercentEl.value) || 75}%`);
   guessWordCountEl.textContent = `Слово: ${state.guessWord.index + 1}/${state.guessWord.words.length}`;
   guessWordSubmitBtn.textContent = state.guessWord.index === state.guessWord.words.length - 1 ? "Проверить" : "Дальше";
 }
@@ -3074,12 +3072,14 @@ function stopGuessWordExercise() {
   if (state.guessWord.active) recordStoppedExercise("guess-word");
   state.guessWord.active = false;
   state.guessWord.startedAt = null;
+  guessWordPercentEl.disabled = false;
   setGuessWordStage("prep");
 }
 
 function resetGuessWordExercise() {
   state.guessWord.active = false;
   state.guessWord.startedAt = null;
+  guessWordPercentEl.disabled = false;
   state.guessWord.correct = 0;
   state.guessWord.reviewRows = [];
   guessWordFeedbackEl.textContent = "";
@@ -3106,8 +3106,10 @@ function renderGuessWordReview() {
 }
 
 function updateGuessWordPreview() {
-  const hiddenPercent = Number(guessWordPercentEl.value) || 80;
+  const hiddenPercent = Number(guessWordPercentEl.value) || 65;
+  const wordCount = getGuessWordCount();
   guessWordPreviewPercentEl.textContent = `${hiddenPercent}%`;
+  guessWordPreviewCountEl.textContent = String(wordCount);
   guessWordPreviewExamplesEl.replaceChildren(...guessWordPool.slice(0, 3).map((word) => {
     const item = document.createElement("span");
     item.className = "guess-word-preview-word";
@@ -3120,6 +3122,10 @@ function updateGuessWordPreview() {
     item.appendChild(mask);
     return item;
   }));
+}
+
+function getGuessWordCount() {
+  return ({ 60: 3, 65: 4, 70: 5, 75: 6 })[Number(guessWordPercentEl.value)] || 4;
 }
 
 async function loadGuessWordPoolFromCsv() {
@@ -3630,7 +3636,7 @@ function skipBaldaStep() {
   const nextIndex = state.balda.currentStep + 1;
   const expected = state.balda.chain[nextIndex];
   if (!expected) return;
-  advanceBaldaStep({ index: nextIndex, expected, actual: "Пропуск", correct: false });
+  advanceBaldaStep({ index: nextIndex, expected, actual: "пропуск", correct: false });
 }
 
 function advanceBaldaStep(reviewRow) {
@@ -3708,7 +3714,7 @@ function renderBaldaReview(rows) {
 
 function formatReviewAnswer(value) {
   const text = String(value || "пропуск").toLocaleLowerCase("ru-RU");
-  return text === "пропуск" ? "Пропуск" : text;
+  return text;
 }
 
 function isLongReviewWord(...values) {
@@ -4668,7 +4674,7 @@ function getExerciseDifficulty(mode) {
   const value = document.getElementById(ids[mode])?.value;
   if (!value) return "unknown";
   if (mode === "numbers") return getNumberRecordDifficulty();
-  if (mode === "guess-word") return Number(value) <= 65 ? "easy" : Number(value) <= 70 ? "medium" : Number(value) <= 75 ? "hard" : "expert";
+  if (mode === "guess-word") return ({ 60: "easy", 65: "medium", 70: "hard", 75: "expert" })[Number(value)] || "unknown";
   if (mode === "math") return ({ easy: "easy", hard: "medium", medium: "hard", expert: "expert" })[value] || "unknown";
   return value;
 }
@@ -4759,13 +4765,13 @@ async function loadLeaderboard() {
   }
   let [profilesResult, attemptsResult] = await Promise.all([
     auth.client.from("profiles").select("id, display_name, email"),
-    auth.client.from("attempts").select("user_id, success, score, created_at"),
+    auth.client.from("attempts").select("user_id, exercise, success, score, created_at"),
   ]);
   if (!attemptsResult.error && !(attemptsResult.data || []).length) {
     await new Promise((resolve) => setTimeout(resolve, 700));
     [profilesResult, attemptsResult] = await Promise.all([
       auth.client.from("profiles").select("id, display_name, email"),
-      auth.client.from("attempts").select("user_id, success, score, created_at"),
+      auth.client.from("attempts").select("user_id, exercise, success, score, created_at"),
     ]);
   }
   if (profilesResult.error || attemptsResult.error) {
@@ -4782,20 +4788,37 @@ async function loadLeaderboard() {
     const difficulty = score.difficulty || attempt.difficulty || "unknown";
     if (exerciseFilter !== "all" && attempt.exercise !== exerciseFilter) return;
     if (difficultyFilter !== "all" && difficulty !== difficultyFilter) return;
-    const row = ranking.get(attempt.user_id) || { points: 0, wins: 0 };
-    if (attempt.success) row.wins += 1;
-    row.points += attempt.success ? 10 : 0;
-    row.bestTime = Math.min(row.bestTime ?? Infinity, attempt.success && Number(score.timeSec) > 0 ? Number(score.timeSec) : Infinity);
+    if (!attempt.success) return;
+    const timeSec = Number(score.timeSec);
+    if (!Number.isFinite(timeSec) || timeSec <= 0) return;
+    const row = ranking.get(attempt.user_id) || { bestTime: Infinity };
+    row.bestTime = Math.min(row.bestTime, timeSec);
     ranking.set(attempt.user_id, row);
   });
-  const rows = [...ranking.entries()].sort((a, b) => b[1].points - a[1].points || b[1].wins - a[1].wins || (a[1].bestTime ?? Infinity) - (b[1].bestTime ?? Infinity)).slice(0, 20);
-  statusEl.textContent = rows.length ? "" : "Пока никто не завершил тренировку.";
+  const rows = [...ranking.entries()].sort((a, b) => a[1].bestTime - b[1].bestTime).slice(0, 20);
+  statusEl.textContent = rows.length ? "" : "Пока нет завершённых тренировок с результатом по времени.";
   rows.forEach(([userId, row], index) => {
-    const item = document.createElement("li");
-    const rank = document.createElement("span"); rank.className = "leaderboard-rank"; rank.textContent = index + 1;
-    const name = document.createElement("span"); name.className = "leaderboard-name"; name.textContent = names.get(userId) || "Участник";
-    const score = document.createElement("span"); score.className = "leaderboard-score"; score.textContent = `${row.points} очк. · ${row.wins} успешн.`;
-    item.append(rank, name, score);
+    const item = document.createElement("tr");
+    item.className = index < 3 ? `leaderboard-place leaderboard-place-${index + 1}` : "leaderboard-place";
+    const rankCell = document.createElement("td");
+    rankCell.className = "leaderboard-rank-cell";
+    if (index < 3) {
+      const cup = document.createElement("span");
+      cup.className = `leaderboard-cup leaderboard-cup-${index + 1}`;
+      cup.setAttribute("role", "img");
+      cup.setAttribute("aria-label", `${index + 1}-е место`);
+      cup.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h4v3a5 5 0 0 1-5 5 6 6 0 0 1-3 2.7V20h4v2H7v-2h4v-3.3A6 6 0 0 1 8 14a5 5 0 0 1-5-5V6h4V3zm0 5H5v1a3 3 0 0 0 2.8 3A8 8 0 0 1 7 8zm12 0a8 8 0 0 1-.8 4A3 3 0 0 0 21 9V8h-2z"/></svg>';
+      rankCell.appendChild(cup);
+    } else {
+      rankCell.textContent = String(index + 1);
+    }
+    const nameCell = document.createElement("td");
+    nameCell.className = "leaderboard-name";
+    nameCell.textContent = names.get(userId) || "Участник";
+    const timeCell = document.createElement("td");
+    timeCell.className = "leaderboard-time";
+    timeCell.textContent = `${row.bestTime.toFixed(1)}с`;
+    item.append(rankCell, nameCell, timeCell);
     listEl.appendChild(item);
   });
 }

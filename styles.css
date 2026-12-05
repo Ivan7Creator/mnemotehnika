@@ -482,9 +482,8 @@ body {
   overflow: auto;
 }
 
-.admin-summary {
-  color: rgba(32, 26, 23, 0.7);
-  font-weight: 700;
+.admin-card .auth-message:empty {
+  display: none;
 }
 
 .admin-users {
@@ -521,6 +520,14 @@ body {
   font-size: 0.82rem;
 }
 
+.admin-section-heading {
+  grid-column: 1 / -1;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(32, 26, 23, 0.1);
+  color: rgba(32, 26, 23, 0.68);
+  font-size: 0.86rem;
+}
+
 .admin-stat {
   min-width: 64px;
   text-align: center;
@@ -541,11 +548,18 @@ body {
 }
 
 .admin-delete-user {
-  margin-top: 0.55rem;
   padding: 0.35rem 0.7rem;
   border-color: rgba(159, 56, 41, 0.24);
   color: #9f3829;
   font-size: 0.82rem;
+}
+
+.admin-user-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(32, 26, 23, 0.1);
 }
 
 .admin-delete-user:hover {
@@ -558,9 +572,14 @@ body {
   border-top: 1px solid rgba(32, 26, 23, 0.1);
 }
 
+.admin-user-actions + .admin-records {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .admin-records summary {
-  color: var(--accent-2);
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -1207,10 +1226,6 @@ label {
 
 .controls.math-mode-row label {
   width: auto;
-}
-
-#math-total-rounds {
-  min-width: 76px;
 }
 
 .math-difficulty-preview {
@@ -3140,15 +3155,29 @@ textarea {
   display: none;
 }
 
-.leaderboard-card { padding: 1.2rem; border: 1px solid rgba(32, 26, 23, 0.1); border-radius: 20px; background: rgba(255, 255, 255, 0.62); }
+.leaderboard-card { overflow: hidden; padding: 1rem; border: 1px solid rgba(32, 26, 23, 0.1); border-radius: 20px; background: rgba(255, 255, 255, 0.62); }
+.leaderboard-card .feedback:empty { display: none; }
 .leaderboard-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.leaderboard-filters label { display: grid; gap: 0.4rem; font-weight: 700; }
+.leaderboard-filters label { display: grid; gap: 0.4rem; font-weight: 400; text-align: center; }
 .leaderboard-filters select { width: 100%; }
-.leaderboard-list { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
-.leaderboard-list li { display: grid; grid-template-columns: 2rem 1fr auto; gap: 0.75rem; align-items: center; padding: 0.8rem 1rem; border-radius: 14px; background: rgba(255, 255, 255, 0.75); }
-.leaderboard-rank { font-weight: 800; color: var(--accent, #b9563c); }
-.leaderboard-name { font-weight: 700; }
-.leaderboard-score { color: rgba(32, 26, 23, 0.65); font-size: 0.9rem; }
+.leaderboard-table-wrap { overflow-x: auto; }
+.leaderboard-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+.leaderboard-table th { padding: 0.8rem 1rem; color: rgba(32, 26, 23, 0.62); font-size: 0.82rem; font-weight: 700; }
+.leaderboard-table th:first-child,
+.leaderboard-rank-cell { width: 4.5rem; text-align: center; }
+.leaderboard-table th:last-child { text-align: right; }
+.leaderboard-table td { padding: 0.9rem 1rem; border-top: 1px solid rgba(32, 26, 23, 0.08); background: rgba(255, 255, 255, 0.56); }
+.leaderboard-table tbody tr:first-child td { border-top-color: transparent; }
+.leaderboard-name { width: 55%; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-time { color: var(--accent-2, #2a6f63); font-size: 1.05rem; font-weight: 800; text-align: right; white-space: nowrap; }
+.leaderboard-cup { display: inline-grid; width: 2rem; height: 2rem; place-items: center; }
+.leaderboard-cup svg { width: 1.65rem; height: 1.65rem; fill: currentColor; filter: drop-shadow(0 2px 2px rgba(32, 26, 23, 0.16)); }
+.leaderboard-cup-1 { color: #d29b18; }
+.leaderboard-cup-2 { color: #9aa6b2; }
+.leaderboard-cup-3 { color: #b8794c; }
+.leaderboard-place-1 td { background: linear-gradient(90deg, rgba(255, 239, 191, 0.62), rgba(255, 255, 255, 0.72)); }
+.leaderboard-place-2 td { background: linear-gradient(90deg, rgba(225, 232, 239, 0.62), rgba(255, 255, 255, 0.72)); }
+.leaderboard-place-3 td { background: linear-gradient(90deg, rgba(244, 224, 207, 0.62), rgba(255, 255, 255, 0.72)); }
 
 input[aria-invalid="true"] {
   border-color: #b94732;
@@ -3702,11 +3731,11 @@ textarea[aria-invalid="true"] {
 }
 
 .word-review-row.word-review-long .word-review-col:first-child {
-  order: 2;
+  order: 1;
 }
 
 .word-review-row.word-review-long .word-review-col:last-child {
-  order: 1;
+  order: 2;
 }
 
 .word-review-row.word-review-long .word-review-index {

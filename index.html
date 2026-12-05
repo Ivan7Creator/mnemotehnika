@@ -226,7 +226,7 @@
         <details class="exercise-help math-help" id="math-help" open>
           <summary>Как проходит упражнение</summary>
           <ol>
-            <li>Выбери уровень сложности и кол-во примеров для счета.</li>
+            <li>Выбери уровень сложности.</li>
             <li>Вводи ответы по очереди и проверь, правильно ли ты все посчитал.</li>
           </ol>
         </details>
@@ -239,21 +239,6 @@
                 <option value="hard">Средняя</option>
                 <option value="medium">Высокая</option>
                 <option value="expert">Экспертная</option>
-              </select>
-            </label>
-            <label>
-              Кол-во примеров
-              <select id="math-total-rounds">
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5" selected>5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10</option>
               </select>
             </label>
           </div>
@@ -621,14 +606,14 @@
         </div>
         <details class="exercise-help" open>
           <summary>Как проходит упражнение</summary>
-          <ol><li>Выбери уровень сложности и кол-во слов для угадывания.</li><li>По скрытой части слова попытайся угадать, что это было за изначальное слово.</li></ol>
+          <ol><li>Выбери уровень сложности.</li><li>По скрытой части слова попытайся угадать, что это было за изначальное слово.</li></ol>
         </details>
         <div class="guess-word-controls">
-          <div class="controls guess-word-mode-row"><label>Сложность<select id="guess-word-percent"><option value="65">Лёгкая</option><option value="70" selected>Средняя</option><option value="75">Высокая</option><option value="80">Эксперт</option></select></label><label>Кол-во слов<select id="guess-word-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label></div>
-          <details class="math-difficulty-preview" open><summary>Что будет в упражнении</summary><div class="math-preview-content"><div class="math-preview-copy"><div class="math-preview-line"><span class="math-preview-label">Процент скрытия слова</span><div class="math-preview-tags math-preview-ranges"><span id="guess-word-preview-percent">70%</span></div></div></div><div class="math-preview-example-group"><h4>Пример что будет</h4><div id="guess-word-preview-examples" class="math-preview-examples guess-word-preview-examples" aria-label="Примеры скрытых слов"></div></div></div></details>
+          <div class="controls guess-word-mode-row"><label>Сложность<select id="guess-word-percent"><option value="60">Лёгкая</option><option value="65" selected>Средняя</option><option value="70">Высокая</option><option value="75">Эксперт</option></select></label></div>
+          <details class="math-difficulty-preview" open><summary>Что будет в упражнении</summary><div class="math-preview-content"><div class="math-preview-copy"><div class="math-preview-line"><span class="math-preview-label">Процент скрытия слова</span><div class="math-preview-tags math-preview-ranges"><span id="guess-word-preview-percent">65%</span></div></div><div class="math-preview-line"><span class="math-preview-label">Кол-во слов</span><div class="math-preview-tags math-preview-ranges"><span id="guess-word-preview-count">4</span></div></div></div><div class="math-preview-example-group"><h4>Пример что будет</h4><div id="guess-word-preview-examples" class="math-preview-examples guess-word-preview-examples" aria-label="Примеры скрытых слов"></div></div></div></details>
           <div class="guess-word-start-row"><button type="button" id="guess-word-start" class="btn">Решать</button></div>
         </div>
-        <div class="guess-word-task" id="guess-word-task"><p id="guess-word-progress">Слово: 1/5</p><div id="guess-word-mask" class="guess-word-mask"><span id="guess-word-value">слово</span></div></div>
+        <div class="guess-word-task" id="guess-word-task"><p id="guess-word-progress">Слово: 1/4</p><div id="guess-word-mask" class="guess-word-mask"><span id="guess-word-value">слово</span></div></div>
         <form id="guess-word-form" class="answer-form" novalidate><input id="guess-word-answer" type="text" autocomplete="off" placeholder="Введи слово" aria-describedby="guess-word-validation" /><p id="guess-word-validation" class="field-validation" aria-live="polite"></p><button class="btn" type="submit">Дальше</button><button type="button" id="guess-word-skip" class="btn btn-ghost">Пропустить</button></form>
         <button type="button" id="guess-word-stop" class="btn btn-stop">Закончить упражнение</button>
         <div id="guess-word-result" class="math-result"><h3>Тренировка завершена</h3><div class="math-result-card"><p id="guess-word-feedback" class="feedback" aria-live="polite"></p></div><div id="guess-word-review" class="word-review" hidden></div><button type="button" id="guess-word-again" class="btn math-again-btn">Ещё упражнение</button></div>
@@ -1003,9 +988,17 @@
       </section>
 
       <section class="panel" id="leaderboard-panel">
-        <div class="panel-head"><h2>Таблица лидеров</h2><p>Общий рейтинг участников по успешным тренировкам.</p></div>
+        <div class="panel-head"><h2>Таблица лидеров</h2><p>Лучшее время участников по выбранному упражнению и сложности.</p></div>
         <div class="leaderboard-filters"><label>Упражнение<select id="leaderboard-exercise"><option value="all">Все упражнения</option><option value="math">Счёт в уме</option><option value="numbers">Числовой ряд</option><option value="words">Запоминание слов</option><option value="guess-word">Угадай слово</option><option value="what-word">Что за слово?</option><option value="balda">Балда</option><option value="attention">Детали на фото</option><option value="schulte">Таблицы Шульте</option></select></label><label>Сложность<select id="leaderboard-difficulty"><option value="all">Любая</option><option value="easy">Лёгкая</option><option value="medium">Средняя</option><option value="hard">Высокая</option><option value="expert">Экспертная</option><option value="unknown">Не указана</option></select></label></div>
-        <div class="leaderboard-card"><p id="leaderboard-status" class="feedback">Загружаю рейтинг…</p><ol id="leaderboard-list" class="leaderboard-list"></ol></div>
+        <div class="leaderboard-card">
+          <p id="leaderboard-status" class="feedback">Загружаю рейтинг…</p>
+          <div class="leaderboard-table-wrap">
+            <table class="leaderboard-table" aria-label="Лучшие результаты участников">
+              <thead><tr><th scope="col">Место</th><th scope="col">Участник</th><th scope="col">Лучшее время</th></tr></thead>
+              <tbody id="leaderboard-list"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -1081,12 +1074,10 @@
         <div class="auth-card-head">
           <div>
             <h2>Пользователи</h2>
-            <p>Прогресс зарегистрированных учеников.</p>
           </div>
           <button type="button" class="auth-close" id="admin-close" aria-label="Закрыть">×</button>
         </div>
         <p class="auth-message" id="admin-message" aria-live="polite"></p>
-        <div class="admin-summary" id="admin-summary"></div>
         <div class="admin-users" id="admin-users"></div>
       </section>
     </dialog>
