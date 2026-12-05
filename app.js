@@ -3063,7 +3063,7 @@ function startGuessWordRound() {
 function renderGuessWordTask() {
   const word = state.guessWord.words[state.guessWord.index] || "";
   guessWordValueEl.textContent = word;
-  guessWordMaskEl.style.setProperty("--guess-word-hidden", `${Number(guessWordPercentEl.value) || 75}%`);
+  guessWordMaskEl.style.setProperty("--guess-word-hidden", `${Number(guessWordPercentEl.value) || 70}%`);
   guessWordCountEl.textContent = `Слово: ${state.guessWord.index + 1}/${state.guessWord.words.length}`;
   guessWordSubmitBtn.textContent = state.guessWord.index === state.guessWord.words.length - 1 ? "Проверить" : "Дальше";
 }
@@ -3125,7 +3125,7 @@ function updateGuessWordPreview() {
 }
 
 function getGuessWordCount() {
-  return ({ 60: 3, 65: 4, 70: 5, 75: 6 })[Number(guessWordPercentEl.value)] || 4;
+  return ({ 60: 3, 65: 4, 70: 5 })[Number(guessWordPercentEl.value)] || 4;
 }
 
 async function loadGuessWordPoolFromCsv() {
@@ -4674,7 +4674,7 @@ function getExerciseDifficulty(mode) {
   const value = document.getElementById(ids[mode])?.value;
   if (!value) return "unknown";
   if (mode === "numbers") return getNumberRecordDifficulty();
-  if (mode === "guess-word") return ({ 60: "easy", 65: "medium", 70: "hard", 75: "expert" })[Number(value)] || "unknown";
+  if (mode === "guess-word") return ({ 60: "easy", 65: "medium", 70: "hard" })[Number(value)] || "unknown";
   if (mode === "math") return ({ easy: "easy", hard: "medium", medium: "hard", expert: "expert" })[value] || "unknown";
   return value;
 }
@@ -4831,7 +4831,18 @@ function normalizeAttemptScore(rawScore) {
   return {};
 }
 
-document.getElementById("leaderboard-exercise")?.addEventListener("change", loadLeaderboard);
+function handleLeaderboardExerciseChange() {
+  const exerciseFilter = document.getElementById("leaderboard-exercise");
+  const difficultyFilter = document.getElementById("leaderboard-difficulty");
+  const expertOption = [...difficultyFilter.options].find((option) => option.value === "expert");
+  const expertUnavailable = exerciseFilter.value === "guess-word";
+  expertOption.hidden = expertUnavailable;
+  expertOption.disabled = expertUnavailable;
+  if (expertUnavailable && difficultyFilter.value === "expert") difficultyFilter.value = "all";
+  loadLeaderboard();
+}
+
+document.getElementById("leaderboard-exercise")?.addEventListener("change", handleLeaderboardExerciseChange);
 document.getElementById("leaderboard-difficulty")?.addEventListener("change", loadLeaderboard);
 
 window.addEventListener("mnemonic-auth-changed", (event) => {
@@ -5039,7 +5050,7 @@ function renderProgress() {
   recordsEl.replaceChildren();
   recordsPanelEl.hidden = selectedMode === "all";
   if (selectedMode !== "all") {
-    const recordDifficulties = selectedMode === "what-word"
+    const recordDifficulties = ["what-word", "guess-word"].includes(selectedMode)
       ? [["Лёгкий", "easy"], ["Средний", "medium"], ["Сложный", "hard"]]
       : [
       ["Лёгкий", "easy"],

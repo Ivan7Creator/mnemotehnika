@@ -288,7 +288,7 @@ const adminRecordExercises = [
   { id: "math", label: "Счёт в уме", difficulties: ["easy", "medium", "hard", "expert"] },
   { id: "numbers", label: "Числовой ряд", difficulties: ["easy", "medium", "hard", "expert"] },
   { id: "words", label: "Запоминание слов", difficulties: ["easy", "medium", "hard", "expert"] },
-  { id: "guess-word", label: "Угадай слово", difficulties: ["easy", "medium", "hard", "expert"] },
+  { id: "guess-word", label: "Угадай слово", difficulties: ["easy", "medium", "hard"] },
   { id: "what-word", label: "Что за слово?", difficulties: ["easy", "medium", "hard"] },
   { id: "balda", label: "Балда", difficulties: ["easy", "medium", "hard"] },
   { id: "attention", label: "Детали на фото", difficulties: ["easy", "medium", "hard"] },
