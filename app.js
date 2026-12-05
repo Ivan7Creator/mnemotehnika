@@ -1350,7 +1350,7 @@ function buildExamQueue() {
   const guessWordHiddenPercent = { easy: 65, medium: 70, hard: 75, expert: 80 }[difficulty] || 70;
   const schulteConfig = getSchulteConfig();
   const schulteSize = schulteConfig.size;
-  const baldaLength = difficulty === "easy" ? 3 : difficulty === "medium" ? 4 : 5;
+  const baldaLength = difficulty === "easy" ? 5 : difficulty === "medium" ? 4 : 3;
   const baldaChains = getPlayableBaldaChains(baldaLength);
 
   const tasks = [
@@ -3505,7 +3505,7 @@ const baldaReviewEl = document.getElementById("balda-review");
 const baldaAgainBtn = document.getElementById("balda-again");
 
 baldaStartBtn.addEventListener("click", startBaldaGame);
-baldaDifficultyEl.addEventListener("change", () => { updateBaldaDifficultyPreview(); updateBaldaBestTime(); });
+baldaDifficultyEl.addEventListener("change", updateBaldaDifficultyPreview);
 baldaStopBtn.addEventListener("click", stopBaldaGame);
 baldaAgainBtn.addEventListener("click", resetBaldaExercise);
 baldaSkipBtn.addEventListener("click", skipBaldaStep);
@@ -3520,7 +3520,7 @@ baldaLadderEl.addEventListener("input", (event) => {
 });
 
 function getBaldaWordLength() {
-  const wordLengths = { easy: 3, medium: 4, hard: 5 };
+  const wordLengths = { easy: 5, medium: 4, hard: 3 };
   return wordLengths[baldaDifficultyEl.value] || wordLengths.easy;
 }
 
@@ -4550,7 +4550,6 @@ function applyModeResult(mode, success, extra = {}) {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateBaldaBestTime();
   updateAttentionBestTime();
   updateExamBestTime();
   renderProgress();
@@ -4747,7 +4746,6 @@ function refreshProgressUi() {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateBaldaBestTime();
   updateAttentionBestTime();
   updateExamBestTime();
   renderProgress();
@@ -5241,12 +5239,6 @@ function updateSchulteBestTime() {
     : "Рекорд: --";
 }
 
-function updateBaldaBestTime() {
-  const best = getModeBestTime("balda", getExerciseDifficulty("balda"));
-  const el = document.getElementById("balda-best-time");
-  if (el) el.textContent = Number.isFinite(best) ? `Рекорд: ${best.toFixed(1)}с` : "Рекорд: --";
-}
-
 function updateAttentionBestTime() {
   const el = document.getElementById("attention-best-time");
   if (el) el.textContent = formatAttentionRecord(state.progress.attention, getExerciseDifficulty("attention"));
@@ -5394,7 +5386,6 @@ updateWordBestTime();
 updateWordDifficultyPreview();
 updateSchulteDifficultyPreview();
 updateSchulteBestTime();
-updateBaldaBestTime();
 updateAttentionBestTime();
 updateExamBestTime();
 syncMathControls();
