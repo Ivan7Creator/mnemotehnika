@@ -395,6 +395,26 @@ body {
   padding: 1.4rem;
 }
 
+#auth-dialog:has(.auth-signout:not([hidden])) {
+  width: min(360px, calc(100vw - 2rem));
+}
+
+#auth-dialog .auth-card:has(.auth-signout:not([hidden])) {
+  gap: 0.7rem;
+  padding: 1.1rem;
+}
+
+#auth-dialog .auth-card:has(.auth-signout:not([hidden])) h2 {
+  font-size: 1.5rem;
+}
+
+#auth-dialog .auth-card:has(.auth-signout:not([hidden])) .auth-admin,
+#auth-dialog .auth-card:has(.auth-signout:not([hidden])) .auth-signout {
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.92rem;
+}
+
 .auth-card-head {
   display: flex;
   align-items: start;
@@ -3259,7 +3279,7 @@ textarea[aria-invalid="true"] {
 
 .attention-compare-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0.8rem;
 }
 

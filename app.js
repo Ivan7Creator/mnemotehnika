@@ -3827,13 +3827,17 @@ attentionCompareBtn.addEventListener("click", compareAttentionAnswer);
 attentionAnswerEl.addEventListener("input", syncAttentionDescribeAvailability);
 attentionDifficultyEl.addEventListener("change", () => {
   updateAttentionPreview();
-  updateAttentionBestTime();
   if (state.attention.file) clearAttentionMedia();
 });
 
 function updateAttentionPreview() {
   attentionPreviewDurationEl.textContent = `${getAttentionShowSeconds()} сек.`;
-  attentionPreviewFocusEl.textContent = "Предметы, цвета, люди, расположение деталей и тд";
+  const focusByDifficulty = {
+    easy: "Крупные и хорошо заметные предметы.",
+    medium: "Предметы, их цвета и заметные детали.",
+    hard: "Мелкие детали, цвета и расположение предметов.",
+  };
+  attentionPreviewFocusEl.textContent = focusByDifficulty[attentionDifficultyEl.value] || focusByDifficulty.easy;
 }
 
 function getAttentionShowSeconds() {
@@ -4088,6 +4092,7 @@ function renderAttentionComparison(result) {
   const rememberedDetails = Number(result?.rememberedDetails) || 0;
   const matchedDetails = normalizeAttentionList(result?.matchedDetails);
   const missedDetails = normalizeAttentionList(result?.missedDetails);
+  const uncertainDetails = normalizeAttentionList(result?.uncertainDetails);
   const missingCount = Math.max(totalDetails - rememberedDetails, 0);
   const shownMissedDetails = missedDetails.length
     ? missedDetails
@@ -4110,8 +4115,12 @@ function renderAttentionComparison(result) {
         <h4>Ты пропустил</h4>
         ${renderAttentionList(shownMissedDetails, "")}
       </section>` : ""}
+      ${uncertainDetails.length ? `<section class="attention-compare-col">
+        <h4>Спорные детали</h4>
+        ${renderAttentionList(uncertainDetails, "")}
+      </section>` : ""}
       <section class="attention-compare-col">
-        <h4>Лишнее или спорное</h4>
+        <h4>Лишнее</h4>
         ${renderAttentionList(extraDetails, "Лишних деталей нет.")}
       </section>
     </div>
@@ -4550,7 +4559,6 @@ function applyModeResult(mode, success, extra = {}) {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateAttentionBestTime();
   updateExamBestTime();
   renderProgress();
   saveRemoteAttempt(mode, success, extra);
@@ -4746,7 +4754,6 @@ function refreshProgressUi() {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateAttentionBestTime();
   updateExamBestTime();
   renderProgress();
 }
@@ -5239,11 +5246,6 @@ function updateSchulteBestTime() {
     : "Рекорд: --";
 }
 
-function updateAttentionBestTime() {
-  const el = document.getElementById("attention-best-time");
-  if (el) el.textContent = formatAttentionRecord(state.progress.attention, getExerciseDifficulty("attention"));
-}
-
 function persist() {
   localStorage.setItem(progressStorageKey(), JSON.stringify(state.progress));
 }
@@ -5386,7 +5388,6 @@ updateWordBestTime();
 updateWordDifficultyPreview();
 updateSchulteDifficultyPreview();
 updateSchulteBestTime();
-updateAttentionBestTime();
 updateExamBestTime();
 syncMathControls();
 syncNumberControls();
