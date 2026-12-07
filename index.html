@@ -1052,7 +1052,8 @@
         </label>
         <label>
           Пароль
-          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" />
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" aria-describedby="auth-password-hint" />
+          <small class="auth-password-hint" id="auth-password-hint" hidden>Минимум 6 символов: хотя бы одна буква, одна цифра и один спецсимвол.</small>
         </label>
         <p class="auth-message" id="auth-message" aria-live="polite"></p>
         <div class="auth-actions">

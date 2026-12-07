@@ -85,10 +85,17 @@ authForm.addEventListener("submit", async (event) => {
     authPassword.focus();
     return;
   }
-  if (authMode === "register" && authPassword.value.length < 6) {
-    authMessage.textContent = "Пароль должен содержать не менее 6 символов.";
-    authPassword.focus();
-    return;
+  if (authMode === "register") {
+    const password = authPassword.value;
+    const meetsPasswordRequirements = password.length >= 6
+      && /\p{L}/u.test(password)
+      && /\p{N}/u.test(password)
+      && /[^\p{L}\p{N}\s]/u.test(password);
+    if (!meetsPasswordRequirements) {
+      authMessage.textContent = "Пароль: минимум 6 символов, одна буква, одна цифра и один спецсимвол.";
+      authPassword.focus();
+      return;
+    }
   }
 
   authSubmit.disabled = true;
@@ -160,6 +167,7 @@ function renderAuthState() {
   const registering = authMode === "register";
   authTitle.textContent = registering ? "Регистрация" : "Вход";
   authNameField.hidden = !registering;
+  document.getElementById("auth-password-hint").hidden = !registering;
   authEmail.closest("label").hidden = false;
   authPassword.closest("label").hidden = false;
   authPassword.autocomplete = registering ? "new-password" : "current-password";
