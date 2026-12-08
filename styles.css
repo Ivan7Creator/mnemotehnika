@@ -5134,6 +5134,33 @@ textarea[aria-invalid="true"] {
   text-align: center;
 }
 
+/* Примеры в сетке остаются одинакового размера, включая последний элемент. */
+.math-preview-examples span:last-child {
+  grid-column: auto;
+}
+
+/* Длинный пример «Что за слово?» занимает отдельную строку по правилам карточки. */
+#what-word-preview-examples .what-word-preview-long {
+  grid-column: 1 / -1;
+}
+
+/* На узком экране блок числового ряда не должен выходить за ширину панели. */
+.num-action-controls,
+#num-difficulty-preview,
+.num-preview-content,
+#num-preview-examples {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 620px) {
+  .num-preview-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 #attention-form {
   gap: 0.75rem;
   margin-top: 0.75rem;
@@ -6285,4 +6312,28 @@ textarea {
 #exam-review .word-review-grid,
 #exam-review .num-review-grid {
   gap: 0.55rem;
+}
+
+/* Keep difficulty dropdown arrows inset symmetrically on every exercise. */
+#math-difficulty,
+#num-difficulty,
+#word-level,
+#guess-word-percent,
+#what-word-difficulty,
+#attention-difficulty,
+#schulte-difficulty,
+#balda-difficulty,
+#exam-difficulty {
+  appearance: none;
+  padding-right: 0.8rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%236b6763' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 1rem;
+}
+
+#num-preview-examples span:last-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 0.25rem);
 }
