@@ -6350,8 +6350,21 @@ textarea {
 #exam-difficulty {
   -webkit-appearance: none !important;
   appearance: none !important;
+  color-scheme: light;
   color: var(--ink) !important;
   -webkit-text-fill-color: var(--ink) !important;
+}
+
+#math-difficulty option,
+#num-difficulty option,
+#word-level option,
+#guess-word-percent option,
+#what-word-difficulty option,
+#attention-difficulty option,
+#schulte-difficulty option,
+#balda-difficulty option,
+#exam-difficulty option {
+  color: var(--ink);
 }
 
 @media (max-width: 760px) {
@@ -6370,7 +6383,7 @@ textarea {
     width: auto;
     min-width: 0;
     max-width: 100%;
-    margin-right: 0;
+    margin-right: 1.25rem;
     margin-left: 0;
   }
 
