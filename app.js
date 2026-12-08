@@ -2,6 +2,7 @@ const STORAGE_KEY = "mnemonic_lab_progress_v1";
 const MEMORY_CARDS_KEY = "mnemonic_lab_memory_cards_v1";
 const LEGACY_MEMORY_PROFILES_KEY = "memory-number-cards-by-login";
 const LEGACY_MEMORY_CARDS_KEY = "memory-number-cards";
+const TRAINING_PLAN_KEY = "mnemonic_lab_daily_training_plan_v1";
 
 const defaults = {
   math: { attempts: 0, correct: 0, stopped: 0, bestStreak: 0, streak: 0, bestTimeSec: null, bestTimeByDifficulty: {} },
@@ -20,6 +21,7 @@ const defaults = {
 const state = {
   progress: loadProgress(),
   math: {
+    stage: "prep",
     answer: null,
     startedAt: null,
     timerId: null,
@@ -106,10 +108,9 @@ const state = {
     errors: 0,
     stage: "prep",
   },
-  exam: {
+  exam: { active: false, startedAt: null, timerId: null, queue: [], currentIndex: -1, currentTask: null, phase: "idle", revealToken: 0, correctCount: 0, results: [] },
+  assessment: {
     active: false,
-    startedAt: null,
-    timerId: null,
     queue: [],
     currentIndex: -1,
     currentTask: null,
@@ -119,6 +120,8 @@ const state = {
     results: [],
   },
 };
+
+let dailyTrainingPlan;
 
 let wordPoolRuSimple = [
   "солнце", "ручка", "река", "книга", "кофе", "мост", "парус", "яблоко",
@@ -167,19 +170,261 @@ const trainerDetailIntro = document.getElementById("trainer-detail-intro");
 const trainerMenuToggle = document.getElementById("trainer-menu-toggle");
 const trainerDrawerLayer = document.getElementById("trainer-drawer-layer");
 const trainerDrawerBackdrop = document.getElementById("trainer-drawer-backdrop");
-const trainerDrawerHome = document.getElementById("trainer-drawer-home");
 const trainerCatalogLink = document.getElementById("trainer-catalog-link");
 const trainerCurrentName = document.getElementById("trainer-current-name");
 const trainerDetailTitle = document.getElementById("trainer-detail-title");
 const trainerDetailDescription = document.getElementById("trainer-detail-description");
 const trainerSteps = [...document.querySelectorAll(".trainer-step")];
 const trainerStepsEl = document.querySelector(".trainer-steps");
+const trainingPlanSection = document.getElementById("training-plan");
+const trainingPlanListEl = document.getElementById("training-plan-list");
+const trainingPlanPercentEl = document.getElementById("training-plan-percent");
+const trainingPlanProgressEl = document.getElementById("training-plan-progress");
+const trainingPlanProgressFillEl = document.getElementById("training-plan-progress-fill");
+const trainingPlanProgressLabelEl = document.getElementById("training-plan-progress-label");
+const trainingPlanContinueEl = document.getElementById("training-plan-continue");
+const trainingPlanResetEl = document.getElementById("training-plan-reset");
+const trainingPlanNoteEl = document.getElementById("training-plan-note");
+const assessmentStartButton = document.getElementById("start-assessment");
+const assessmentAccessNote = document.getElementById("home-assessment-access");
+
+function syncAssessmentAccess(user = window.mnemonicAuth?.getUser()) {
+  const isAuthorized = Boolean(user);
+  assessmentStartButton.disabled = !isAuthorized;
+  assessmentAccessNote.hidden = isAuthorized;
+}
+
+syncAssessmentAccess();
+
 const syncStickyHeader = () => {
   trainerDetailHeader.classList.toggle("is-scrolled", window.scrollY > 12);
 };
 
 window.addEventListener("scroll", syncStickyHeader, { passive: true });
 syncStickyHeader();
+
+const trainingPlanTemplates = [
+  { exercise: "number-series", progressMode: "numbers", category: "memory", title: "Тренировка памяти", details: "Числовой ряд", icon: "number-series", assessmentKind: "numbers" },
+  { exercise: "guess-word", progressMode: "guess-word", category: "attention", title: "Тренировка внимания", details: "Угадай слово", icon: "guess-word", assessmentKind: "guess-word" },
+  { exercise: "math", progressMode: "math", category: "thinking", title: "Тренировка мышления", details: "Счёт в уме", icon: "math", assessmentKind: "math" },
+];
+const trainingPlanDifficultyLabels = { easy: "Лёгкая", medium: "Средняя", hard: "Высокая" };
+const trainingPlanMathDifficulty = { easy: "easy", medium: "hard", hard: "medium" };
+const trainingPlanGuessWordDifficulty = { easy: "60", medium: "65", hard: "70" };
+const trainingPlanSession = { active: false, currentExercise: null };
+
+dailyTrainingPlan = loadDailyTrainingPlan();
+
+function trainingPlanDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function trainingPlanStorageKey() {
+  const userId = window.mnemonicAuth?.getUser()?.id;
+  return userId ? `${TRAINING_PLAN_KEY}_${userId}` : TRAINING_PLAN_KEY;
+}
+
+function createDailyTrainingPlan(results = []) {
+  const totalsByKind = {};
+  results.forEach((result) => {
+    const totals = totalsByKind[result.kind] || { correct: 0, total: 0 };
+    (result.reviewRows || []).forEach((row) => {
+      totals.total += 1;
+      if (row.correct) totals.correct += 1;
+    });
+    totalsByKind[result.kind] = totals;
+  });
+  const accuracyByKind = Object.fromEntries(Object.entries(totalsByKind).map(([kind, totals]) => [
+    kind,
+    totals.total ? totals.correct / totals.total : null,
+  ]));
+  const resultsByKind = Object.fromEntries(results.map((result) => [result.kind, result]));
+  const hasAssessment = results.length > 0;
+  const tasks = trainingPlanTemplates.map((task) => ({
+    ...task,
+    done: false,
+    assessmentAccuracy: accuracyByKind[task.assessmentKind] ?? null,
+    planDifficulty: resultsByKind[task.assessmentKind]
+      ? (resultsByKind[task.assessmentKind].correct ? "hard" : "easy")
+      : "medium",
+  }));
+  return {
+    date: trainingPlanDateKey(),
+    assessmentCompleted: hasAssessment,
+    tasks,
+  };
+}
+
+function loadDailyTrainingPlan() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(trainingPlanStorageKey()) || "null");
+    if (Array.isArray(saved?.tasks) && saved.tasks.length) {
+      if (saved.date === trainingPlanDateKey()) {
+        return {
+          ...saved,
+          tasks: trainingPlanTemplates.map((template) => {
+            const previous = saved.tasks.find((task) => task.assessmentKind === template.assessmentKind || task.exercise === template.exercise);
+            const isSameExercise = previous?.exercise === template.exercise;
+            return {
+              ...template,
+              done: isSameExercise && Boolean(previous?.done),
+              passed: isSameExercise ? previous?.passed : undefined,
+              assessmentAccuracy: previous?.assessmentAccuracy ?? null,
+              planDifficulty: previous?.planDifficulty || "medium",
+            };
+          }),
+        };
+      }
+      const refreshedTasks = trainingPlanTemplates.map((template) => {
+        const previous = saved.tasks.find((task) => task.assessmentKind === template.assessmentKind || task.exercise === template.exercise);
+        return {
+          ...template,
+          done: false,
+          assessmentAccuracy: previous?.assessmentAccuracy ?? null,
+          planDifficulty: previous?.planDifficulty || "medium",
+        };
+      });
+      return { date: trainingPlanDateKey(), assessmentCompleted: Boolean(saved.assessmentCompleted), tasks: refreshedTasks };
+    }
+  } catch (error) {
+    console.warn("Не удалось загрузить план тренировок:", error);
+  }
+  return createDailyTrainingPlan();
+}
+
+function saveDailyTrainingPlan() {
+  try {
+    localStorage.setItem(trainingPlanStorageKey(), JSON.stringify(dailyTrainingPlan));
+  } catch (error) {
+    console.warn("Не удалось сохранить план тренировок:", error);
+  }
+}
+
+function renderDailyTrainingPlan() {
+  if (!trainingPlanListEl || !dailyTrainingPlan) return;
+  const tasks = dailyTrainingPlan.tasks;
+  const completedCount = tasks.filter((task) => task.done).length;
+  const progress = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
+  const nextIndex = tasks.findIndex((task) => !task.done);
+  trainingPlanPercentEl.textContent = `${progress}%`;
+  trainingPlanProgressFillEl.style.width = `${progress}%`;
+  trainingPlanProgressEl.setAttribute("aria-valuenow", String(progress));
+  trainingPlanProgressLabelEl.textContent = "";
+  trainingPlanNoteEl.textContent = "";
+  trainingPlanContinueEl.textContent = nextIndex < 0
+    ? "Тренировка завершена"
+    : completedCount
+      ? "Продолжить тренировку"
+      : "Начать тренировку";
+  trainingPlanContinueEl.disabled = nextIndex < 0;
+  trainingPlanContinueEl.dataset.exercise = tasks[nextIndex]?.exercise || "";
+  trainingPlanListEl.innerHTML = tasks.map((task, index) => {
+    const isNext = index === nextIndex;
+    const statusClass = task.done ? task.passed === false ? "is-failed" : "is-complete" : isNext ? "is-up-next" : "is-pending";
+    const statusText = task.done
+      ? task.passed === true ? "Пройдено" : task.passed === false ? "Не пройдено" : "Выполнено"
+      : isNext ? "Следующее" : "Ожидает выполнения";
+    const resultClass = task.done && task.passed === false ? "is-failed" : statusClass;
+    const disabled = !isNext ? "disabled" : "";
+    const planDifficulty = task.planDifficulty || "medium";
+    const difficultyLabel = trainingPlanDifficultyLabels[planDifficulty] || trainingPlanDifficultyLabels.medium;
+    return `<div class="training-plan-item ${statusClass}">
+      <span class="training-plan-item-icon"><img src="assets/trainer-icons/${task.icon}.png" alt="" /></span>
+      <span class="training-plan-item-copy"><strong class="training-plan-item-title">${task.title}</strong><span class="training-plan-item-detail">${task.details} · Сложность: ${difficultyLabel}</span><span class="training-plan-status ${resultClass}">${statusText}</span></span>
+      <button type="button" class="training-plan-state-icon training-plan-launch ${statusClass}" data-exercise="${task.exercise}" ${disabled} aria-label="${isNext ? `Начать ${task.title}` : `${statusText}: ${task.title}`}"></button>
+    </div>`;
+  }).join("");
+}
+
+function launchTrainingPlanTask(exercise) {
+  if (!exercise) return;
+  resetTrainingPlanAgainButtons();
+  trainingPlanSession.active = true;
+  trainingPlanSession.currentExercise = exercise;
+  const task = dailyTrainingPlan?.tasks.find((item) => item.exercise === exercise);
+  const difficultySelectId = { "number-series": "num-difficulty", "guess-word": "guess-word-percent", math: "math-difficulty" }[exercise];
+  const difficultySelect = difficultySelectId ? document.getElementById(difficultySelectId) : null;
+  const difficultyValue = exercise === "math"
+    ? trainingPlanMathDifficulty[task?.planDifficulty]
+    : exercise === "guess-word"
+      ? trainingPlanGuessWordDifficulty[task?.planDifficulty]
+      : task?.planDifficulty;
+  if (difficultySelect && difficultyValue && [...difficultySelect.options].some((option) => option.value === difficultyValue)) {
+    difficultySelect.value = difficultyValue;
+    difficultySelect.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const startExercise = () => {
+    if (window.location.hash !== `#${exercise}`) return;
+    const startButtonId = { "number-series": "num-start", "guess-word": "guess-word-start", math: "math-new" }[exercise];
+    document.getElementById(startButtonId)?.click();
+  };
+  if (window.location.hash === `#${exercise}`) {
+    openTrainerPage(exercise);
+    requestAnimationFrame(startExercise);
+  } else {
+    const startAfterRoute = () => requestAnimationFrame(startExercise);
+    window.addEventListener("hashchange", startAfterRoute, { once: true });
+    window.location.hash = exercise;
+  }
+}
+
+function resetTrainingPlanAgainButtons() {
+  ["math-again", "num-again", "guess-word-again"].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.textContent = "Ещё упражнение";
+  });
+}
+
+function returnFromTrainingPlanExercise(mode) {
+  if (!trainingPlanSession.active) return false;
+  const currentTask = dailyTrainingPlan?.tasks.find((task) => task.exercise === trainingPlanSession.currentExercise);
+  if (!currentTask || currentTask.progressMode !== mode || !currentTask.done) return false;
+  trainingPlanSession.active = false;
+  trainingPlanSession.currentExercise = null;
+  resetTrainingPlanAgainButtons();
+  returnToTrainingPlan();
+  return true;
+}
+
+function updateTrainingPlanResultAction(mode, button) {
+  if (!trainingPlanSession.active) return;
+  const task = dailyTrainingPlan?.tasks.find((item) => item.exercise === trainingPlanSession.currentExercise);
+  if (!task || task.progressMode !== mode || !task.done) return;
+  button.textContent = "Вернуться к плану";
+}
+
+function returnToTrainingPlan() {
+  if (window.location.hash !== "#home") window.location.hash = "home";
+  openTrainerCatalog();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    trainingPlanSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
+function markTrainingPlanTaskComplete(mode, passed) {
+  if (dailyTrainingPlan.date !== trainingPlanDateKey()) dailyTrainingPlan = loadDailyTrainingPlan();
+  const task = dailyTrainingPlan.tasks.find((item) => item.progressMode === mode || item.exercise === mode);
+  if (!task || task.done) return;
+  task.done = true;
+  task.passed = Boolean(passed);
+  saveDailyTrainingPlan();
+  renderDailyTrainingPlan();
+}
+
+function resetDailyTrainingPlanProgress() {
+  if (!dailyTrainingPlan) return;
+  trainingPlanSession.active = false;
+  trainingPlanSession.currentExercise = null;
+  resetTrainingPlanAgainButtons();
+  dailyTrainingPlan.tasks.forEach((task) => {
+    task.done = false;
+    delete task.passed;
+  });
+  saveDailyTrainingPlan();
+  renderDailyTrainingPlan();
+}
+
+renderDailyTrainingPlan();
 const panels = {
   math: document.getElementById("math-panel"),
   "number-series": document.getElementById("number-series-panel"),
@@ -191,13 +436,18 @@ const panels = {
   schulte: document.getElementById("schulte-panel"),
   balda: document.getElementById("balda-panel"),
   exam: document.getElementById("exam-panel"),
+  assessment: document.getElementById("assessment-panel"),
   progress: document.getElementById("progress-panel"),
   leaderboard: document.getElementById("leaderboard-panel"),
 };
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
+    trainingPlanSession.active = false;
+    trainingPlanSession.currentExercise = null;
+    resetTrainingPlanAgainButtons();
     const key = tab.dataset.tab;
+    if (key === "exam") state.exam.isAssessment = false;
     closeTrainerDrawer();
     if (window.location.hash === `#${key}`) {
       openTrainerPage(key);
@@ -210,7 +460,14 @@ tabs.forEach((tab) => {
 trainerMenuToggle.addEventListener("click", openTrainerDrawer);
 trainerDrawerBackdrop.addEventListener("click", closeTrainerDrawer);
 trainerCatalogLink.addEventListener("click", openCatalogRoute);
-trainerDrawerHome.addEventListener("click", openCatalogRoute);
+document.querySelector(".trainer-drawer-home").addEventListener("click", () => {
+  closeTrainerDrawer();
+  if (window.location.hash !== "#home") window.location.hash = "home";
+  openTrainerCatalog();
+});
+document.querySelectorAll("[data-home-target]").forEach((link) => {
+  link.addEventListener("click", () => navigateToHomeSection(link.dataset.homeTarget));
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeTrainerDrawer();
 });
@@ -231,6 +488,19 @@ trainerFilters.forEach((filterButton) => {
   });
 });
 
+document.querySelectorAll(".trainer-drawer-category[data-filter]").forEach((categoryButton) => {
+  categoryButton.addEventListener("click", () => {
+    openTrainerCatalogAtFilter(categoryButton.dataset.filter);
+  });
+});
+
+trainingPlanListEl.addEventListener("click", (event) => {
+  const taskButton = event.target.closest(".training-plan-launch");
+  if (taskButton && !taskButton.disabled) launchTrainingPlanTask(taskButton.dataset.exercise);
+});
+trainingPlanContinueEl.addEventListener("click", () => launchTrainingPlanTask(trainingPlanContinueEl.dataset.exercise));
+trainingPlanResetEl.addEventListener("click", resetDailyTrainingPlanProgress);
+
 function openTrainerPage(key) {
   if (!panels[key]) return;
   document.body.classList.add("trainer-page-open");
@@ -247,9 +517,10 @@ function openTrainerPage(key) {
   trainerCurrentName.textContent = title || "Тренажёр";
   trainerDetailTitle.textContent = title || "Тренажёр";
   trainerDetailDescription.textContent = description || "";
-  trainerStepsEl.hidden = key === "progress" || key === "leaderboard";
+  trainerStepsEl.hidden = key === "progress" || key === "leaderboard" || (key === "assessment");
+  document.body.classList.toggle("assessment-mode", key === "assessment");
   setTrainerStage(1);
-  if (key === "math") setMathStage(state.math.answer === null ? "prep" : "task");
+  if (key === "math") setMathStage(state.math.stage);
   if (key === "number-series") setNumberStage(state.numbers.phase);
   if (key === "words") setWordStage(state.words.stage);
   if (key === "guess-word") setGuessWordStage(state.guessWord.stage);
@@ -259,9 +530,10 @@ function openTrainerPage(key) {
     setAttentionStage(state.attention.stage);
   }
   if (key === "schulte") setSchulteStage(state.schulte.stage);
+  if (key === "assessment") setAssessmentStage(state.assessment.phase);
   if (key === "exam") setExamStage(state.exam.phase);
   document.title = title ? `${title} — Mnemonic Lab` : "Mnemonic Lab";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  requestAnimationFrame(() => panels[key].scrollIntoView({ behavior: "smooth", block: "start" }));
 }
 
 function setTrainerStage(stage) {
@@ -270,18 +542,19 @@ function setTrainerStage(stage) {
   });
 }
 
-function setExamStage(phase) {
-  const examPanelEl = document.getElementById("exam-panel");
+function setAssessmentStage(phase) {
+  const assessmentPanelEl = document.getElementById("assessment-panel");
   const stage = phase === "done" ? "result" : phase === "idle" ? "prep" : "task";
-  examPanelEl.classList.remove("exam-stage-prep", "exam-stage-task", "exam-stage-result");
-  examPanelEl.classList.add(`exam-stage-${stage}`);
-  examPanelEl.classList.toggle("exam-is-transitioning", phase === "transition");
+  assessmentPanelEl.classList.remove("assessment-stage-prep", "assessment-stage-task", "assessment-stage-result");
+  assessmentPanelEl.classList.add(`assessment-stage-${stage}`);
+  assessmentPanelEl.classList.toggle("assessment-is-transitioning", phase === "transition");
   setTrainerStage(stage === "result" ? 3 : stage === "prep" ? 1 : 2);
 }
 
 function openTrainerCatalog() {
   closeTrainerDrawer();
   document.body.classList.remove("trainer-page-open");
+  document.body.classList.remove("assessment-mode");
   document.body.classList.add("trainer-home");
   trainerDetailIntro.hidden = true;
   trainerCurrentName.textContent = "";
@@ -289,6 +562,24 @@ function openTrainerCatalog() {
   Object.values(panels).forEach((panel) => panel.classList.remove("active"));
   document.title = "Mnemonic Lab";
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openTrainerCatalogAtFilter(filter) {
+  if (window.location.hash !== "#home") window.location.hash = "home";
+  openTrainerCatalog();
+  trainerFilters.find((button) => button.dataset.filter === filter)?.click();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById("trainer-menu").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
+function navigateToHomeSection(selector) {
+  closeTrainerDrawer();
+  if (window.location.hash !== "#home") window.location.hash = "home";
+  openTrainerCatalog();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
 }
 
 function openCatalogRoute() {
@@ -302,7 +593,7 @@ function openCatalogRoute() {
 function openTrainerDrawer() {
   trainerDrawerLayer.hidden = false;
   document.body.classList.add("trainer-drawer-open");
-  trainerDrawerHome.focus();
+  trainerDrawerLayer.querySelector(".trainer-drawer-sublink")?.focus();
 }
 
 function closeTrainerDrawer() {
@@ -343,7 +634,9 @@ const mathAgainBtn = document.getElementById("math-again");
 const mathStopBtn = document.getElementById("math-stop");
 const mathHelpEl = document.getElementById("math-help");
 mathNewBtn.addEventListener("click", generateMathTask);
-mathAgainBtn.addEventListener("click", resetMathExercise);
+mathAgainBtn.addEventListener("click", () => {
+  if (!returnFromTrainingPlanExercise("math")) resetMathExercise();
+});
 mathStopBtn.addEventListener("click", stopMathExercise);
 mathSkipBtn.addEventListener("click", () => {
   if (state.math.answer === null) return;
@@ -521,14 +814,14 @@ function showNextMathTask() {
   syncMathControls();
 }
 
-function finishMathSeries() {
+function finishMathSeries(endedEarly = false) {
   const tookSec = stopMathTimer();
   const success = state.math.correctInSeries === state.math.totalRounds;
   const difficulty = getExerciseDifficulty("math");
   applyModeResult("math", success, { timeSec: tookSec, difficulty });
   const bestTimeSec = getModeBestTime("math", difficulty);
   mathFeedback.innerHTML = `
-    <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
+    <span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Правильных ответов: ${state.math.correctInSeries}/${state.math.totalRounds}</span>
     ${success ? `<span class="math-result-details">
       <span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span>
@@ -541,6 +834,7 @@ function finishMathSeries() {
   mathSeriesProgressEl.hidden = true;
   setMathStage("result");
   syncMathControls();
+  updateTrainingPlanResultAction("math", mathAgainBtn);
 }
 
 function renderMathReview() {
@@ -591,23 +885,24 @@ function stopMathTimer() {
 }
 
 function stopMathExercise() {
-  const hadActive = state.math.answer !== null || Boolean(state.math.startedAt);
+  const hadActive = state.math.seriesActive || state.math.answer !== null || Boolean(state.math.startedAt);
   stopMathTimer();
   state.math.answer = null;
   state.math.seriesActive = false;
   state.math.seriesIndex = 0;
+  state.math.correctInSeries = 0;
   state.math.reviewRows = [];
   mathSeriesProgressEl.hidden = true;
   mathReviewEl.hidden = true;
   mathReviewEl.innerHTML = "";
+  mathFeedback.textContent = "";
+  mathFeedback.className = "feedback";
   setMathTaskPlaceholder("Нажми «Решать»");
   setMathStage("prep");
   mathForm.reset();
   clearMathInputError();
   if (hadActive) {
     recordStoppedExercise("math");
-    mathFeedback.textContent = "Упражнение остановлено.";
-    mathFeedback.className = "feedback";
   }
   syncMathControls();
 }
@@ -634,6 +929,7 @@ function resetMathExercise() {
 function setMathStage(stage) {
   mathPanelEl.classList.remove("math-stage-prep", "math-stage-task", "math-stage-result");
   mathPanelEl.classList.add(`math-stage-${stage}`);
+  state.math.stage = stage;
   mathHelpEl.hidden = stage !== "prep";
   setTrainerStage(stage === "prep" ? 1 : stage === "task" ? 2 : 3);
 }
@@ -665,6 +961,7 @@ const numSeriesProgressEl = document.getElementById("num-series-progress");
 const numTimerEl = document.getElementById("num-timer");
 const numBestTimeEl = document.getElementById("num-best-time");
 const numReviewEl = document.getElementById("num-review");
+const numResultEl = document.getElementById("num-result");
 const numDifficultyEl = document.getElementById("num-difficulty");
 const numPreviewDigitsEl = document.getElementById("num-preview-digits");
 const numPreviewDurationEl = document.getElementById("num-preview-duration");
@@ -674,7 +971,9 @@ const numAgainBtn = document.getElementById("num-again");
 const numNextBtn = document.getElementById("num-next");
 const numStopBtn = document.getElementById("num-stop");
 numStartBtn.addEventListener("click", startNumberSeries);
-numAgainBtn.addEventListener("click", resetNumberExercise);
+numAgainBtn.addEventListener("click", () => {
+  if (!returnFromTrainingPlanExercise("numbers")) resetNumberExercise();
+});
 numNextBtn.addEventListener("click", runNextNumberRound);
 numStopBtn.addEventListener("click", stopNumberExercise);
 numSkipBtn.addEventListener("click", () => {
@@ -751,6 +1050,7 @@ function startNumberSeries() {
   numNextBtn.hidden = true;
   numReviewEl.hidden = true;
   numReviewEl.innerHTML = "";
+  numResultEl.hidden = true;
   numFeedback.textContent = "";
   numSeriesProgressEl.hidden = false;
   numTimerEl.hidden = false;
@@ -901,9 +1201,9 @@ function stopNumberTimer() {
   return elapsedSec;
 }
 
-function finishNumberSeries() {
+function finishNumberSeries(endedEarly = false) {
   const tookSec = stopNumberTimer();
-  const success = state.numbers.correctInSeries === state.numbers.totalRounds;
+  const success = !endedEarly && state.numbers.correctInSeries === state.numbers.totalRounds;
   const difficulty = getNumberRecordDifficulty();
   applyModeResult("numbers", success, {
     span: state.numbers.correctInSeries,
@@ -913,7 +1213,7 @@ function finishNumberSeries() {
 
   const bestTimeSec = getModeBestTime("numbers", difficulty);
   numFeedback.innerHTML = `
-    <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
+    <span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Правильных рядов: ${state.numbers.correctInSeries}/${state.numbers.totalRounds}</span>
     ${success ? `<span class="math-result-details">
       <span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span>
@@ -922,6 +1222,7 @@ function finishNumberSeries() {
   `;
   numFeedback.className = `feedback ${success ? "ok" : "bad"}`;
   renderNumberReview(state.numbers.reviewRows);
+  numResultEl.hidden = false;
   state.numbers.seriesActive = false;
   state.numbers.awaitingAnswer = false;
   state.numbers.value = "";
@@ -931,6 +1232,7 @@ function finishNumberSeries() {
   numNextBtn.hidden = true;
   setNumberStage("result");
   syncNumberControls();
+  updateTrainingPlanResultAction("numbers", numAgainBtn);
 }
 
 function stopNumberExercise() {
@@ -953,10 +1255,11 @@ function stopNumberExercise() {
   clearNumberAnswerValidation();
   numReviewEl.hidden = true;
   numReviewEl.innerHTML = "";
+  numResultEl.hidden = true;
+  numFeedback.textContent = "";
+  numFeedback.className = "feedback";
   if (hadActive) {
     recordStoppedExercise("numbers");
-    numFeedback.textContent = "Упражнение остановлено.";
-    numFeedback.className = "feedback";
   }
   setNumberStage("prep");
   syncNumberControls();
@@ -1053,6 +1356,508 @@ function buildNumberSeriesTask(config = getNumberSeriesTaskConfig()) {
     value: generateDigits(config.digitsPerRound, config.allowedDigits),
     showSeconds: config.showSeconds,
   };
+}
+
+const assessmentPanelEl = document.getElementById("assessment-panel");
+const assessmentTaskEl = document.getElementById("assessment-task");
+const assessmentForm = document.getElementById("assessment-form");
+const assessmentAnswer = document.getElementById("assessment-answer");
+const assessmentFeedback = document.getElementById("assessment-feedback");
+const assessmentSummaryEl = document.getElementById("assessment-summary");
+const assessmentSubmitBtn = document.getElementById("assessment-submit");
+const assessmentSkipRoundBtn = document.getElementById("assessment-skip-round");
+const assessmentStopBtn = document.getElementById("assessment-stop");
+const assessmentProgressEl = document.getElementById("assessment-progress");
+const assessmentCurrentExerciseEl = document.getElementById("assessment-current-exercise");
+
+
+
+document.getElementById("start-assessment").addEventListener("click", () => {
+  if (!window.mnemonicAuth?.getUser()) {
+    syncAssessmentAccess(null);
+    document.getElementById("account-button").click();
+    return;
+  }
+  updateAssessmentModeCopy();
+  if (window.location.hash === "#assessment") {
+    openTrainerPage("assessment");
+    startAssessment();
+    return;
+  }
+  window.location.hash = "assessment";
+  requestAnimationFrame(() => startAssessment());
+});
+assessmentSkipRoundBtn.addEventListener("click", skipAssessmentRound);
+assessmentStopBtn.addEventListener("click", stopAssessmentExercise);
+function getAssessmentAnswerField() {
+  return assessmentAnswer;
+}
+
+function handleAssessmentAnswerInput() {
+  if (state.assessment.currentTask?.kind === "numbers") limitNumberSeriesInput(assessmentAnswer);
+  clearAssessmentInputError();
+  syncAssessmentControls();
+}
+
+assessmentAnswer.addEventListener("input", handleAssessmentAnswerInput);
+assessmentForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!state.assessment.active || state.assessment.phase !== "answering" || !state.assessment.currentTask) return;
+
+  const task = state.assessment.currentTask;
+  const rawValue = (getAssessmentAnswerField().value || "").trim();
+  let correct = false;
+  let expected = "";
+  let actual = rawValue;
+  let reviewRows = [];
+
+  const validation = validateAssessmentTextInput(task.kind, rawValue);
+  if (!validation.valid) return showAssessmentInputError(validation.message);
+
+  if (task.kind === "math") {
+    const round = task.rounds[task.roundIndex];
+    const roundCorrect = Number(rawValue) === round.answer;
+    task.answers.push({
+      expression: round.expression.replace("*", "×"),
+      expected: String(round.answer),
+      actual: rawValue,
+      correct: roundCorrect,
+    });
+
+    if (task.roundIndex < task.rounds.length - 1) {
+      task.roundIndex += 1;
+      assessmentFeedback.textContent = "";
+      assessmentFeedback.className = "feedback";
+      assessmentForm.reset();
+      presentAssessmentMathTask(task);
+      updateAssessmentStats();
+      syncAssessmentControls();
+      return;
+    }
+
+    return finishAssessmentRoundTask(task);
+  } else if (task.kind === "numbers") {
+    const expectedRow = task.values[task.roundIndex];
+    const actualRow = (rawValue.match(/\d+/) || [""])[0];
+    const rowCorrect = actualRow === expectedRow;
+    task.answers.push({ expected: expectedRow, actual: actualRow, correct: rowCorrect });
+
+    if (task.roundIndex < task.values.length - 1) {
+      task.roundIndex += 1;
+      state.assessment.phase = "showing";
+      assessmentFeedback.textContent = "";
+      assessmentFeedback.className = "feedback";
+      assessmentForm.reset();
+      presentAssessmentNumberTask(task);
+      updateAssessmentStats();
+      syncAssessmentControls();
+      return;
+    }
+
+    return finishAssessmentRoundTask(task);
+  } else if (task.kind === "guess-word") {
+    const expectedWord = task.words[task.roundIndex] || "";
+    const actualWord = normalizeWordToken(rawValue);
+    const roundCorrect = actualWord === normalizeWordToken(expectedWord);
+    task.answers.push({ expected: expectedWord, actual: actualWord || "пропуск", correct: roundCorrect });
+
+    if (task.roundIndex < task.words.length - 1) {
+      task.roundIndex += 1;
+      assessmentFeedback.textContent = "";
+      assessmentFeedback.className = "feedback";
+      assessmentForm.reset();
+      presentAssessmentGuessWordTask(task);
+      updateAssessmentStats();
+      syncAssessmentControls();
+      return;
+    }
+    return finishAssessmentRoundTask(task);
+  }
+
+  state.assessment.results.push({
+    index: state.assessment.results.length + 1,
+    kind: task.kind,
+    prompt: getAssessmentTaskPrompt(task),
+    expected,
+    actual,
+    correct,
+    reviewRows,
+  });
+  if (correct) state.assessment.correctCount += 1;
+
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  assessmentForm.reset();
+  state.assessment.phase = "transition";
+  updateAssessmentStats();
+  runNextAssessmentTask();
+});
+
+function finishAssessmentRoundTask(task) {
+  const skipped = task.answers.length > 0 && task.answers.every((answer) => answer.actual === "пропуск");
+  const correct = !skipped && task.answers.every((answer) => answer.correct);
+  const isMath = task.kind === "math";
+  const expected = task.answers
+    .map((answer) => isMath ? `${answer.expression} = ${answer.expected}` : answer.expected)
+    .join(" / ");
+  const actual = task.answers
+    .map((answer) => isMath ? `${answer.expression} = ${answer.actual}` : answer.actual)
+    .join(" / ");
+  const reviewRows = task.answers.map((answer, index) => ({
+    ...answer,
+    index: index + 1,
+    expected: answer.expected,
+  }));
+
+  state.assessment.results.push({
+    index: state.assessment.results.length + 1,
+    kind: task.kind,
+    prompt: getAssessmentTaskPrompt(task),
+    expected,
+    actual,
+    correct,
+    skipped,
+    reviewRows,
+  });
+  if (correct) state.assessment.correctCount += 1;
+
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  assessmentForm.reset();
+  state.assessment.phase = "transition";
+  updateAssessmentStats();
+  runNextAssessmentTask();
+}
+
+function buildAssessmentQueue() {
+  const mediumMathConfig = { operation: "mul", bounds: { min: 10, max: 50 } };
+  return [
+    {
+      kind: "numbers",
+      values: Array.from({ length: 4 }, () => generateDigits(4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])),
+      showSeconds: 1.5,
+      roundIndex: 0,
+      answers: [],
+    },
+    {
+      kind: "guess-word",
+      words: shuffle(guessWordPool.length ? guessWordPool : wordPoolRuSimple).slice(0, 4),
+      hiddenPercent: 65,
+      roundIndex: 0,
+      answers: [],
+    },
+    {
+      kind: "math",
+      rounds: Array.from({ length: 5 }, () => buildMathTask(mediumMathConfig)),
+      roundIndex: 0,
+      answers: [],
+    },
+  ];
+}
+
+function startAssessment() {
+  state.assessment.queue = buildAssessmentQueue();
+  state.assessment.active = true;
+  state.assessment.currentIndex = -1;
+  state.assessment.currentTask = null;
+  state.assessment.phase = "idle";
+  state.assessment.revealToken += 1;
+  state.assessment.correctCount = 0;
+  state.assessment.results = [];
+  assessmentForm.hidden = false;
+  assessmentCurrentExerciseEl.hidden = false;
+  assessmentProgressEl.hidden = false;
+  assessmentStopBtn.hidden = false;
+  updateAssessmentModeCopy();
+  setAssessmentStage("showing");
+  assessmentSummaryEl.hidden = true;
+  assessmentSummaryEl.innerHTML = "";
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  assessmentForm.reset();
+  updateAssessmentStats();
+  syncAssessmentControls();
+  runNextAssessmentTask();
+}
+
+function runNextAssessmentTask() {
+  state.assessment.revealToken += 1;
+  state.assessment.currentIndex += 1;
+
+  if (state.assessment.currentIndex >= state.assessment.queue.length) {
+    finishAssessment();
+    return;
+  }
+
+  const task = state.assessment.queue[state.assessment.currentIndex];
+  state.assessment.currentTask = task;
+  assessmentPanelEl.className = assessmentPanelEl.className.replace(/\bassessment-mode-\S+/g, "");
+  assessmentPanelEl.classList.add(`assessment-mode-${task.kind}`);
+  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
+  setAssessmentStage(state.assessment.phase);
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  assessmentForm.reset();
+  assessmentForm.classList.toggle("is-math-task", task.kind === "math");
+  assessmentSummaryEl.hidden = true;
+  updateAssessmentStats();
+
+  if (task.kind === "math") presentAssessmentMathTask(task);
+  if (task.kind === "numbers") presentAssessmentNumberTask(task);
+  if (task.kind === "guess-word") presentAssessmentGuessWordTask(task);
+
+  syncAssessmentControls();
+}
+
+function presentAssessmentMathTask(task) {
+  clearAssessmentInputError();
+  assessmentTaskEl.classList.remove("assessment-balda-task", "guess-word-mask");
+  assessmentTaskEl.textContent = task.rounds[task.roundIndex].expression.replace("*", "×");
+  assessmentTaskEl.classList.remove("challenge-hint", "mono", "words");
+  getAssessmentAnswerField().focus();
+}
+
+async function presentAssessmentNumberTask(task) {
+  clearAssessmentInputError();
+  assessmentTaskEl.classList.remove("assessment-balda-task", "guess-word-mask");
+  const revealToken = state.assessment.revealToken;
+  const index = task.roundIndex;
+  assessmentTaskEl.classList.remove("challenge-hint");
+  assessmentTaskEl.classList.add("mono");
+  assessmentTaskEl.textContent = task.values[index];
+  syncAssessmentControls();
+
+  await sleep(task.showSeconds * 1000);
+  if (!isCurrentAssessmentReveal(task, revealToken)) return;
+  state.assessment.phase = "answering";
+  assessmentTaskEl.textContent = `Введи ${index + 1}-й ряд`;
+  assessmentTaskEl.classList.add("challenge-hint");
+  assessmentTaskEl.classList.remove("mono");
+  getAssessmentAnswerField().focus();
+  syncAssessmentControls();
+}
+
+async function presentAssessmentGuessWordTask(task) {
+  clearAssessmentInputError();
+  const word = task.words[task.roundIndex] || "";
+  assessmentTaskEl.classList.remove("assessment-balda-task", "challenge-hint", "mono", "guess-word-mask");
+  assessmentTaskEl.classList.add("guess-word-mask");
+  assessmentTaskEl.innerHTML = `<span class="assessment-guess-word-value">${escapeHtml(word)}</span>`;
+  assessmentTaskEl.style.setProperty("--guess-word-hidden", `${task.hiddenPercent}%`);
+  assessmentTaskEl.dataset.assessmentExpected = word;
+  state.assessment.phase = "answering";
+  getAssessmentAnswerField().focus();
+  syncAssessmentControls();
+}
+
+function validateAssessmentTextInput(kind, value) {
+  if (!value) return { valid: false, message: "Введи ответ в поле ввода" };
+  if (kind === "math" || kind === "numbers") {
+    if (!/^\d+$/.test(value)) return { valid: false, message: "Используй только цифры от 0 до 9" };
+    if (kind === "numbers" && value.length > 6) {
+      return { valid: false, message: "Можно ввести максимум 6 цифр" };
+    }
+    return { valid: true, message: "" };
+  }
+  return { valid: true, message: "" };
+}
+
+function showAssessmentInputError(message) {
+  assessmentFeedback.textContent = message;
+  assessmentFeedback.className = "feedback bad";
+  const answerField = getAssessmentAnswerField();
+  answerField.classList.add("is-invalid");
+  answerField.focus();
+}
+
+function clearAssessmentInputError() {
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  assessmentAnswer.classList.remove("is-invalid");
+}
+
+function skipAssessmentRound() {
+  if (!state.assessment.active || !state.assessment.currentTask || state.assessment.phase === "transition") return;
+  const task = state.assessment.currentTask;
+  const expected = task.kind === "math"
+    ? String(task.rounds[task.roundIndex].answer)
+    : task.kind === "numbers"
+      ? task.values[task.roundIndex]
+      : task.words[task.roundIndex];
+  task.answers.push({ expected, actual: "пропуск", correct: false });
+  if (task.roundIndex < (task.rounds || task.values || task.words).length - 1) {
+    task.roundIndex += 1;
+    assessmentFeedback.textContent = "";
+    assessmentFeedback.className = "feedback";
+    assessmentForm.reset();
+    if (task.kind === "numbers") {
+      state.assessment.phase = "showing";
+      presentAssessmentNumberTask(task);
+    } else if (task.kind === "guess-word") {
+      presentAssessmentGuessWordTask(task);
+    } else {
+      presentAssessmentMathTask(task);
+    }
+    updateAssessmentStats();
+    syncAssessmentControls();
+    return;
+  }
+  finishAssessmentRoundTask(task);
+}
+
+function isCurrentAssessmentReveal(task, revealToken) {
+  return state.assessment.active
+    && state.assessment.currentTask === task
+    && state.assessment.revealToken === revealToken;
+}
+
+function arraysEqual(left, right) {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+function getAssessmentTaskPrompt(task) {
+  if (task.kind === "math") return `${task.rounds.length} примера`;
+  if (task.kind === "numbers") return `${task.values.length} ряда`;
+  return "Упражнение";
+}
+
+function finishAssessment() {
+  finishInitialAssessment();
+}
+
+function updateAssessmentModeCopy() {
+  document.getElementById("assessment-title").textContent = "Оценка навыков";
+  document.getElementById("assessment-description").textContent = "Пройди три упражнения на память, внимание и мышление.";
+  assessmentStopBtn.textContent = "Закончить оценку";
+}
+
+function finishInitialAssessment() {
+  const labels = {
+    math: { title: "Мышление", exercise: "Счёт в уме" },
+    "guess-word": { title: "Внимание", exercise: "Угадай слово" },
+    numbers: { title: "Память", exercise: "Числовой ряд" },
+  };
+  const report = state.assessment.results.map((result) => {
+    const rows = result.reviewRows || [];
+    const correct = rows.filter((row) => row.correct).length;
+    const total = rows.length;
+    const indicators = rows.map((row) => `<span class="assessment-mark ${row.correct ? "is-correct" : "is-incorrect"}" aria-label="${row.correct ? "Верно" : "Неверно"}" title="${row.correct ? "Верно" : "Неверно"}"></span>`).join("");
+    return `<article class="assessment-result-card"><div class="assessment-result-heading"><div><span>${labels[result.kind]?.exercise || "Упражнение"}</span><h3>${labels[result.kind]?.title || "Навык"}</h3></div><strong>${correct} из ${total}</strong></div><div class="assessment-score-track" role="img" aria-label="Верно: ${correct} из ${total}; неверно: ${total - correct} из ${total}">${indicators}</div><p>${correct === total ? "Все задания решены верно" : `Верно ${correct}, неверно ${total - correct}`}</p></article>`;
+  }).join("");
+
+  state.assessment.active = false;
+  state.assessment.currentTask = null;
+  state.assessment.phase = "done";
+  dailyTrainingPlan = createDailyTrainingPlan(state.assessment.results);
+  saveDailyTrainingPlan();
+  renderDailyTrainingPlan();
+  assessmentSummaryEl.innerHTML = `<div class="assessment-summary-head"><span class="assessment-kicker">Первичная оценка завершена</span><h3>Твои результаты</h3><p>Это стартовая точка. Возвращайся к упражнениям регулярно и сравнивай, как меняется точность.</p></div><div class="assessment-result-list">${report}</div><button type="button" class="assessment-back-button" id="assessment-back">Составить план</button>`;
+  assessmentSummaryEl.hidden = false;
+  assessmentForm.hidden = true;
+  assessmentCurrentExerciseEl.hidden = true;
+  assessmentProgressEl.hidden = true;
+  assessmentStopBtn.hidden = true;
+  setAssessmentStage("done");
+  syncAssessmentControls();
+  document.getElementById("assessment-back").addEventListener("click", () => {
+    returnToTrainingPlan();
+  });
+}
+
+function stopAssessmentExercise(options = {}) {
+  const { returnHome = true } = options;
+  state.assessment.revealToken += 1;
+  state.assessment.active = false;
+  state.assessment.queue = [];
+  state.assessment.currentIndex = -1;
+  state.assessment.currentTask = null;
+  state.assessment.phase = "idle";
+  setAssessmentStage("idle");
+  state.assessment.correctCount = 0;
+  state.assessment.results = [];
+  assessmentForm.reset();
+  assessmentSummaryEl.hidden = true;
+  assessmentSummaryEl.innerHTML = "";
+  assessmentFeedback.textContent = "";
+  assessmentFeedback.className = "feedback";
+  setAssessmentTaskPlaceholder("Нажми «Начать оценку»");
+  assessmentCurrentExerciseEl.innerHTML = "";
+  assessmentCurrentExerciseEl.hidden = true;
+  assessmentProgressEl.hidden = true;
+  assessmentStopBtn.hidden = true;
+  updateAssessmentModeCopy();
+  updateAssessmentStats();
+  syncAssessmentControls();
+  if (returnHome) {
+    if (window.location.hash !== "#home") window.location.hash = "home";
+    openTrainerCatalog();
+  }
+}
+
+function updateAssessmentStats() {
+  const defaultTotal = 3;
+  const totalTasks = state.assessment.queue.length || defaultTotal;
+  const currentTaskNumber = state.assessment.currentTask
+    ? state.assessment.currentIndex + 1
+    : state.assessment.phase === "done"
+      ? totalTasks
+      : 0;
+  const modeLabels = { math: "Счёт в уме", numbers: "Числовой ряд", "guess-word": "Угадай слово" };
+  const modeLabel = modeLabels[state.assessment.currentTask?.kind] || "Упражнение";
+  assessmentCurrentExerciseEl.innerHTML = state.assessment.currentTask
+    ? `<span>Упражнение ${currentTaskNumber} из ${totalTasks} — ${modeLabel}</span>`
+    : "";
+  assessmentProgressEl.hidden = !["math", "numbers"].includes(state.assessment.currentTask?.kind);
+  if (state.assessment.currentTask?.kind === "math") {
+    assessmentProgressEl.textContent = `Пример: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.rounds.length}`;
+    return;
+  }
+  if (state.assessment.currentTask?.kind === "numbers") {
+    assessmentProgressEl.textContent = `Ряд: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.values.length}`;
+    return;
+  }
+  if (state.assessment.currentTask?.kind === "guess-word") {
+    assessmentProgressEl.hidden = false;
+    const progressLabel = "Слово";
+    assessmentProgressEl.textContent = `${progressLabel}: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.words.length}`;
+    return;
+  }
+  const mathRound = state.assessment.currentTask?.kind === "math"
+    ? ` (пример ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.rounds.length})`
+    : state.assessment.currentTask?.kind === "numbers"
+      ? ` (ряд ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.values.length})`
+      : "";
+  assessmentProgressEl.textContent = `Упражнение №${currentTaskNumber}/${totalTasks} — ${modeLabel}${mathRound}`;
+}
+
+function syncAssessmentControls() {
+  const readyForAnswer =
+    state.assessment.active
+    && state.assessment.phase === "answering"
+    && Boolean(state.assessment.currentTask);
+  const taskKind = state.assessment.currentTask?.kind;
+  const canSkipRound = ["math", "numbers", "guess-word"].includes(taskKind);
+  assessmentSubmitBtn.textContent = "Дальше";
+  assessmentSkipRoundBtn.hidden = !canSkipRound;
+  assessmentSkipRoundBtn.textContent = "Пропустить";
+  const hasAnswer = Boolean(assessmentAnswer.value.trim());
+  assessmentSubmitBtn.disabled = !readyForAnswer || !hasAnswer;
+  assessmentSkipRoundBtn.disabled = !state.assessment.active
+    || !canSkipRound
+    || state.assessment.phase === "transition";
+  assessmentStopBtn.disabled = !state.assessment.active;
+  assessmentAnswer.hidden = false;
+  assessmentAnswer.disabled = !readyForAnswer;
+  assessmentAnswer.inputMode = ["math", "numbers"].includes(taskKind) ? "numeric" : "text";
+  if (taskKind === "numbers") assessmentAnswer.maxLength = 6;
+  else assessmentAnswer.removeAttribute("maxlength");
+  assessmentAnswer.placeholder = taskKind === "numbers" ? "Введи ряд" : "Введи ответ";
+}
+
+function setAssessmentTaskPlaceholder(text) {
+  assessmentTaskEl.textContent = text;
+  assessmentTaskEl.classList.add("challenge-hint");
+  assessmentTaskEl.classList.remove("mono", "words", "assessment-balda-task", "guess-word-mask");
 }
 
 const examPanelEl = document.getElementById("exam-panel");
@@ -1201,7 +2006,7 @@ examForm.addEventListener("submit", async (event) => {
   } else if (task.kind === "words") {
     const actualWords = normalizeWords(rawValue);
     const expectedWords = task.words.map(normalizeWordToken);
-    correct = arraysEqual(actualWords, expectedWords);
+    correct = examArraysEqual(actualWords, expectedWords);
     expected = task.words.join(" / ");
     actual = actualWords.join(" / ");
     reviewRows = task.words.map((word, index) => ({
@@ -1821,7 +2626,7 @@ function formatExamSchulteValue(value, useLetters, symbolMode = useLetters ? "mi
   return russianAlphabet[value / 2 - 1] || String(value);
 }
 
-function arraysEqual(left, right) {
+function examArraysEqual(left, right) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
@@ -2128,6 +2933,8 @@ function renderExamReviewRows(kind, rows) {
     </div>`;
   }).join("")}</div></div>`;
 }
+
+
 
 const memoryCardForm = document.getElementById("memory-card-form");
 const memoryImageInput = document.getElementById("memory-image-input");
@@ -2921,10 +3728,10 @@ function stopWordExercise() {
   clearWordInputError();
   wordReviewEl.hidden = true;
   wordReviewEl.innerHTML = "";
+  wordFeedback.textContent = "";
+  wordFeedback.className = "feedback";
   if (hadActive) {
     recordStoppedExercise("words");
-    wordFeedback.textContent = "Упражнение остановлено.";
-    wordFeedback.className = "feedback";
   }
   setWordStage("prep");
   syncWordControls();
@@ -2967,7 +3774,9 @@ guessWordPercentEl.addEventListener("change", () => {
   updateGuessWordPreview();
 });
 guessWordStartBtn.addEventListener("click", startGuessWordRound);
-document.getElementById("guess-word-again").addEventListener("click", resetGuessWordExercise);
+document.getElementById("guess-word-again").addEventListener("click", () => {
+  if (!returnFromTrainingPlanExercise("guess-word")) resetGuessWordExercise();
+});
 document.getElementById("guess-word-stop").addEventListener("click", stopGuessWordExercise);
 guessWordSkipBtn.addEventListener("click", () => advanceGuessWord(false));
 guessWordForm.addEventListener("submit", (event) => {
@@ -3026,7 +3835,18 @@ function advanceGuessWord(correct, actual = "пропуск") {
     renderGuessWordTask();
     return;
   }
-  const success = state.guessWord.correct === state.guessWord.words.length;
+  finishGuessWordExercise();
+}
+
+function finishGuessWordExercise(endedEarly = false) {
+  const total = state.guessWord.words.length;
+  if (endedEarly) {
+    for (let index = state.guessWord.index; index < total; index += 1) {
+      state.guessWord.reviewRows.push({ index: index + 1, expected: state.guessWord.words[index], actual: "Не отвечено", correct: false });
+    }
+    state.guessWord.index = total;
+  }
+  const success = !endedEarly && state.guessWord.correct === total;
   const tookSec = state.guessWord.startedAt ? (Date.now() - state.guessWord.startedAt) / 1000 : 0;
   state.guessWord.startedAt = null;
   const difficulty = getExerciseDifficulty("guess-word");
@@ -3034,10 +3854,11 @@ function advanceGuessWord(correct, actual = "пропуск") {
   const bestTimeSec = getModeBestTime("guess-word", difficulty);
   state.guessWord.active = false;
   guessWordPercentEl.disabled = false;
-  guessWordFeedbackEl.innerHTML = `<span class="math-result-title">${success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Угадано слов: ${state.guessWord.correct}/${state.guessWord.words.length}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
+  guessWordFeedbackEl.innerHTML = `<span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Угадано слов: ${state.guessWord.correct}/${total}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
   guessWordFeedbackEl.className = `feedback ${success ? "ok" : "bad"}`;
   renderGuessWordReview();
   setGuessWordStage("result");
+  updateTrainingPlanResultAction("guess-word", document.getElementById("guess-word-again"));
 }
 guessWordAnswerEl.addEventListener("input", clearGuessWordInputError);
 
@@ -3069,11 +3890,22 @@ function renderGuessWordTask() {
 }
 
 function stopGuessWordExercise() {
-  if (state.guessWord.active) recordStoppedExercise("guess-word");
+  const hadActive = state.guessWord.active || Boolean(state.guessWord.startedAt);
   state.guessWord.active = false;
   state.guessWord.startedAt = null;
+  state.guessWord.index = 0;
+  state.guessWord.correct = 0;
+  state.guessWord.reviewRows = [];
   guessWordPercentEl.disabled = false;
+  guessWordAnswerEl.value = "";
+  guessWordFeedbackEl.textContent = "";
+  guessWordFeedbackEl.className = "feedback";
+  guessWordReviewEl.hidden = true;
+  guessWordReviewEl.innerHTML = "";
+  clearGuessWordInputError();
+  if (hadActive) recordStoppedExercise("guess-word");
   setGuessWordStage("prep");
+  syncGuessWordSubmitState();
 }
 
 function resetGuessWordExercise() {
@@ -3271,15 +4103,21 @@ function renderWhatWordReview(rows) {
   whatWordReviewEl.hidden = false;
 }
 
-function finishWhatWordExercise() {
+function finishWhatWordExercise(endedEarly = false) {
+  if (endedEarly) {
+    while (state.whatWord.index < state.whatWord.words.length) {
+      state.whatWord.reviewRows.push({ expected: state.whatWord.words[state.whatWord.index], actual: "Не отвечено", correct: false });
+      state.whatWord.index += 1;
+    }
+  }
   const total = state.whatWord.words.length;
-  const success = state.whatWord.correct === total;
+  const success = !endedEarly && state.whatWord.correct === total;
   const tookSec = state.whatWord.startedAt ? (Date.now() - state.whatWord.startedAt) / 1000 : 0;
   state.whatWord.startedAt = null;
   const difficulty = getExerciseDifficulty("what-word");
   applyModeResult("what-word", success, { span: state.whatWord.correct, timeSec: tookSec, difficulty });
   const bestTimeSec = getModeBestTime("what-word", difficulty);
-  whatWordFeedbackEl.innerHTML = `<span class="math-result-title">${success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Правильных слов: ${state.whatWord.correct}/${total}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
+  whatWordFeedbackEl.innerHTML = `<span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span><span class="math-result-answer">Правильных слов: ${state.whatWord.correct}/${total}</span>${success ? `<span class="math-result-details"><span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span><span class="math-result-stat math-result-record"><span>Рекорд</span><strong>${formatSeconds(bestTimeSec)}</strong></span></span>` : ""}`;
   whatWordFeedbackEl.className = `feedback ${success ? "ok" : "bad"}`;
   renderWhatWordReview(state.whatWord.reviewRows);
   state.whatWord.active = false;
@@ -3297,11 +4135,20 @@ function advanceWhatWord(actual) {
 }
 
 function stopWhatWordExercise() {
-  if (state.whatWord.active) recordStoppedExercise("what-word");
+  const hadActive = state.whatWord.active || Boolean(state.whatWord.startedAt);
   state.whatWord.active = false;
   state.whatWord.startedAt = null;
+  state.whatWord.index = 0;
+  state.whatWord.correct = 0;
+  state.whatWord.words = [];
+  state.whatWord.reviewRows = [];
   whatWordAnswerEl.value = "";
   whatWordValidationEl.textContent = "";
+  whatWordFeedbackEl.textContent = "";
+  whatWordFeedbackEl.className = "feedback";
+  whatWordReviewEl.hidden = true;
+  whatWordReviewEl.innerHTML = "";
+  if (hadActive) recordStoppedExercise("what-word");
   syncWhatWordControls();
   setWhatWordStage("prep");
 }
@@ -3680,11 +4527,11 @@ function stopBaldaTimer() {
   return elapsed;
 }
 
-function finishBaldaGame() {
+function finishBaldaGame(endedEarly = false) {
   const tookSec = stopBaldaTimer();
   const total = state.balda.chain.length - 1;
   const correctCount = state.balda.reviewRows.filter((row) => row.correct).length;
-  const success = correctCount === total;
+  const success = !endedEarly && correctCount === total;
   state.balda.active = false;
   baldaStartBtn.disabled = false;
   baldaDifficultyEl.disabled = false;
@@ -3695,7 +4542,7 @@ function finishBaldaGame() {
   applyModeResult("balda", success, { timeSec: tookSec, difficulty });
   const bestTimeSec = getModeBestTime("balda", difficulty);
   baldaResultFeedbackEl.innerHTML = `
-    <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
+    <span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span>
     <span class="math-result-answer">Угаданных слов: ${correctCount}/${total}</span>
     ${success ? `<span class="math-result-details">
       <span class="math-result-stat math-result-time"><span>Время</span><strong>${formatSeconds(tookSec)}</strong></span>
@@ -3723,12 +4570,17 @@ function isLongReviewWord(...values) {
 
 function stopBaldaGame() {
   const wasActive = state.balda.active;
-  const tookSec = stopBaldaTimer();
+  stopBaldaTimer();
   state.balda.active = false;
   state.balda.currentStep = 0;
+  state.balda.chain = [];
   state.balda.reviewRows = [];
   baldaForm.hidden = true;
   baldaLadderEl.innerHTML = "";
+  baldaResultFeedbackEl.textContent = "";
+  baldaResultFeedbackEl.className = "feedback";
+  baldaReviewEl.hidden = true;
+  baldaReviewEl.innerHTML = "";
   baldaStartBtn.disabled = false;
   baldaDifficultyEl.disabled = false;
   baldaCheckBtn.disabled = true;
@@ -4349,9 +5201,11 @@ function handleSchulteCellClick(button) {
   updateSchulteProgress();
 }
 
-function finishSchulteRound() {
+function finishSchulteRound(endedEarly = false) {
   const tookSec = stopSchulteTimer();
-  const success = state.schulte.errors === 0;
+  const found = Math.max(0, state.schulte.nextValue - 1);
+  const total = state.schulte.size * state.schulte.size;
+  const success = !endedEarly && state.schulte.errors === 0;
   state.schulte.active = false;
   updateSchulteProgress(true);
   const difficulty = getExerciseDifficulty("schulte");
@@ -4363,8 +5217,10 @@ function finishSchulteRound() {
   });
   const bestTimeSec = getModeBestTime("schulte", difficulty);
   schulteFeedbackEl.innerHTML = `
-    <span class="math-result-title">${success ? "Верно!" : "Неверно"}</span>
-    <span class="math-result-answer">${success
+    <span class="math-result-title">${endedEarly ? "Упражнение завершено" : success ? "Верно!" : "Неверно"}</span>
+    <span class="math-result-answer">${endedEarly
+      ? `Найдено ${found} из ${total} ячеек`
+      : success
       ? "Таблица пройдена без ошибок"
       : `Таблица пройдена с ${state.schulte.errors} ${formatSchulteErrorWord(state.schulte.errors)}`}</span>
     ${success ? `<span class="math-result-details">
@@ -4464,16 +5320,11 @@ function stopSchulteExercise() {
   state.schulte.nextValue = 1;
   state.schulte.errors = 0;
   state.schulte.active = false;
+  schulteFeedbackEl.textContent = "";
+  schulteFeedbackEl.className = "feedback";
   schulteTimerEl.textContent = "Таймер: 0.0с";
   renderSchulteBoard();
-  if (hadActive) {
-    recordStoppedExercise("schulte");
-    schulteFeedbackEl.textContent = "Упражнение остановлено.";
-    schulteFeedbackEl.className = "feedback";
-  } else {
-    schulteFeedbackEl.textContent = "";
-    schulteFeedbackEl.className = "feedback";
-  }
+  if (hadActive) recordStoppedExercise("schulte");
   setSchulteStage("prep");
   syncSchulteControls();
 }
@@ -4534,11 +5385,10 @@ document.getElementById("progress-reset-confirm").addEventListener("click", asyn
   stopNumberTimer();
   stopWordTimer();
   stopAttentionExercise();
-  stopExamExercise({ silent: true });
+  stopAssessmentExercise({ returnHome: false });
   resetSchulteExercise();
   mathTimerEl.textContent = "Таймер: 0.0с";
   numTimerEl.textContent = "Таймер: 0.0с";
-  examTimerEl.textContent = "Таймер: 0.0с";
   state.numbers.totalRounds = getNumberSeriesConfig().totalRounds;
   numSeriesProgressEl.textContent = `Ряд: 0/${state.numbers.totalRounds}`;
   wordTimerEl.textContent = "Таймер: 0.0с";
@@ -4555,11 +5405,14 @@ function applyModeResult(mode, success, extra = {}) {
   addResultToProgress(state.progress, mode, success, extra, new Date().toISOString());
 
   persist();
+  if (trainingPlanSession.active) {
+    const activeTask = dailyTrainingPlan?.tasks.find((task) => task.exercise === trainingPlanSession.currentExercise);
+    if (activeTask?.progressMode === mode) markTrainingPlanTaskComplete(mode, success);
+  }
   updateMathBestTime();
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateExamBestTime();
   renderProgress();
   saveRemoteAttempt(mode, success, extra);
 }
@@ -4584,7 +5437,7 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
     bucket.streak = 0;
   }
 
-  if (success && extra.timeSec && mode !== "exam") {
+  if (success && extra.timeSec) {
     const difficulty = extra.difficulty || "unknown";
     bucket.bestTimeByDifficulty ||= {};
     const previousDifficultyBest = bucket.bestTimeByDifficulty[difficulty] ?? Number.POSITIVE_INFINITY;
@@ -4754,7 +5607,6 @@ function refreshProgressUi() {
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
-  updateExamBestTime();
   renderProgress();
 }
 
@@ -4851,6 +5703,9 @@ document.getElementById("leaderboard-exercise")?.addEventListener("change", hand
 document.getElementById("leaderboard-difficulty")?.addEventListener("change", loadLeaderboard);
 
 window.addEventListener("mnemonic-auth-changed", (event) => {
+  syncAssessmentAccess(event.detail?.user || null);
+  dailyTrainingPlan = loadDailyTrainingPlan();
+  renderDailyTrainingPlan();
   syncProgressForUser(event.detail?.user || null);
   if (window.location.hash === "#leaderboard") loadLeaderboard();
 });
@@ -5055,7 +5910,7 @@ function renderProgress() {
   recordsEl.replaceChildren();
   recordsPanelEl.hidden = selectedMode === "all";
   if (selectedMode !== "all") {
-    const recordDifficulties = ["what-word", "guess-word"].includes(selectedMode)
+    const recordDifficulties = ["what-word", "guess-word", "balda", "attention", "schulte"].includes(selectedMode)
       ? [["Лёгкий", "easy"], ["Средний", "medium"], ["Сложный", "hard"]]
       : [
       ["Лёгкий", "easy"],
@@ -5202,7 +6057,6 @@ function loadProgress(storageKey = progressStorageKey()) {
       balda: { ...defaults.balda, ...(parsed.balda || {}), bestTimeByDifficulty: { ...defaults.balda.bestTimeByDifficulty, ...(parsed.balda?.bestTimeByDifficulty || {}) } },
       attention: { ...defaults.attention, ...(parsed.attention || {}), bestTimeByDifficulty: { ...defaults.attention.bestTimeByDifficulty, ...(parsed.attention?.bestTimeByDifficulty || {}) } },
       schulte: { ...defaults.schulte, ...(parsed.schulte || {}), bestTimeByDifficulty: { ...defaults.schulte.bestTimeByDifficulty, ...(parsed.schulte?.bestTimeByDifficulty || {}) } },
-      exam: { ...defaults.exam, ...(parsed.exam || {}), bestTimeByDifficulty: { ...defaults.exam.bestTimeByDifficulty, ...(parsed.exam?.bestTimeByDifficulty || {}) }, levels: { ...defaults.exam.levels, ...(parsed.exam?.levels || {}) } },
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
   } catch {
@@ -5380,7 +6234,7 @@ state.numbers.totalRounds = getNumberSeriesConfig().totalRounds;
 numSeriesProgressEl.textContent = `Ряд: 0/${state.numbers.totalRounds}`;
 updateNumberDifficultyPreview();
 setNumberTaskPlaceholder("Нажми «Новый пример»");
-setExamTaskPlaceholder("Нажми «Начать экзамен»");
+setAssessmentTaskPlaceholder("Нажми «Начать оценку»");
 updateMathBestTime();
 updateMathDifficultyPreview();
 updateNumberBestTime();
@@ -5388,10 +6242,9 @@ updateWordBestTime();
 updateWordDifficultyPreview();
 updateSchulteDifficultyPreview();
 updateSchulteBestTime();
-updateExamBestTime();
 syncMathControls();
 syncNumberControls();
-syncExamControls();
+syncAssessmentControls();
 syncWordControls();
 syncGuessWordSubmitState();
 syncAttentionDescribeAvailability();

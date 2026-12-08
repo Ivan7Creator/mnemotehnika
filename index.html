@@ -38,9 +38,7 @@
       <symbol id="icon-check" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" />
       </symbol>
-      <symbol id="icon-exam" viewBox="0 0 24 24">
-        <path d="M9 5V3h6v2M7 5h10a2 2 0 0 1 2 2v14H5V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 4-4M8 18h8" />
-      </symbol>
+      <symbol id="icon-exam" viewBox="0 0 24 24"><path d="M9 5V3h6v2M7 5h10a2 2 0 0 1 2 2v14H5V7a2 2 0 0 1 2-2Z"/><path d="m8 12 2 2 4-4M8 18h8"/></symbol>
       <symbol id="icon-progress" viewBox="0 0 24 24">
         <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
       </symbol>
@@ -68,12 +66,57 @@
           <img src="assets/mnemotehnika-logo.png" alt="" width="72" height="72" />
           <h1>Мнемотехника</h1>
         </div>
-        <p class="subtitle">
-          Тренируй память, внимание и скорость мышления. Прокачай свои нейроны в комфортном темпе.
-        </p>
+        <p class="subtitle">Тренажер памяти и когнитивных навыков</p>
       </header>
 
-      <section class="trainer-menu tabs reveal" aria-labelledby="trainer-menu-title">
+      <section class="home-intro reveal" aria-labelledby="home-intro-title">
+        <div class="home-intro-copy">
+          <h2 id="home-intro-title">Улучшай память, внимание и мышление</h2>
+          <p>Мы объединили упражнения для развития когнитивных навыков с проверенными техниками мнемотехники, чтобы сделать тренировки мозга доступными, интересными и систематическими.</p>
+          <h3>Как это работает?</h3>
+          <ol class="home-intro-steps">
+            <li><strong>Оцените свои навыки</strong><span>Пройдите короткое тестирование, которое покажет ваш текущий результат в упражнениях.</span></li>
+            <li><strong>Получите программу тренировок</strong><span>На основе результатов подберём упражнения и начальный уровень сложности.</span></li>
+            <li><strong>Тренируйтесь и отслеживайте прогресс</strong><span>Выполняйте небольшие задания и наблюдайте, как меняются ваши результаты.</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="home-assessment-section reveal" id="home-assessment" aria-labelledby="home-assessment-title">
+        <div class="trainer-menu-head">
+          <h2 class="trainer-menu-eyebrow" id="home-assessment-title">Оценка навыков</h2>
+        </div>
+        <div class="home-assessment-card">
+          <p>Несколько коротких упражнений помогут оценить ваши навыки памяти, внимания и мышления.</p>
+          <button type="button" class="btn home-assessment-button" id="start-assessment" disabled>Оценить свои навыки</button>
+          <p class="home-assessment-access" id="home-assessment-access" aria-live="polite">Войдите в аккаунт через кнопку «Войти» вверху страницы, чтобы пройти оценку навыков.</p>
+          <small>Это ознакомительная оценка результатов упражнений, а не медицинская диагностика.</small>
+        </div>
+      </section>
+
+      <section class="training-plan-section reveal" id="training-plan" aria-labelledby="training-plan-title">
+        <div class="trainer-menu-head">
+          <h2 class="trainer-menu-eyebrow" id="training-plan-title">План тренировок</h2>
+        </div>
+        <div class="training-plan-card" id="training-plan-card">
+        <div class="training-plan-heading">
+          <span class="training-plan-day" id="training-plan-day">Сегодня</span>
+        </div>
+        <div class="training-plan-progress-copy">
+          <strong id="training-plan-percent">0%</strong>
+          <span id="training-plan-progress-label" aria-hidden="true"></span>
+        </div>
+        <div class="training-plan-progress-track" role="progressbar" id="training-plan-progress" aria-label="Прогресс тренировки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="training-plan-progress-fill"></span>
+        </div>
+        <div class="training-plan-list" id="training-plan-list"></div>
+        <button type="button" class="training-plan-continue" id="training-plan-continue">Начать тренировку</button>
+        <button type="button" class="training-plan-reset" id="training-plan-reset">Сбросить</button>
+        <p class="training-plan-footnote" id="training-plan-note" hidden></p>
+        </div>
+      </section>
+
+      <section class="trainer-menu tabs reveal" id="trainer-menu" aria-labelledby="trainer-menu-title">
         <div class="trainer-menu-head">
           <h2 class="trainer-menu-eyebrow" id="trainer-menu-title">Тренажеры</h2>
         </div>
@@ -148,15 +191,12 @@
           </button>
         </div>
 
-        <div class="trainer-utility-nav" aria-label="Экзамен и результаты">
-          <button type="button" class="tab-btn trainer-utility-btn trainer-utility-exam" data-tab="exam">
-            <span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/exam.png" alt="" /></span>
-            <span class="trainer-utility-copy">
-              <strong>Готов к небольшой проверке?</strong>
-              <span>Пройди задания из разных тренажёров в одном экзамене.</span>
-            </span>
-            <span class="trainer-utility-action">К экзамену</span>
-          </button>
+        <section class="trainer-utility-section" id="other-section" aria-labelledby="other-section-title">
+          <div class="trainer-menu-head">
+            <h2 class="trainer-menu-eyebrow" id="other-section-title">Другое</h2>
+          </div>
+        <div class="trainer-utility-nav" aria-label="Результаты">
+          <button type="button" class="tab-btn trainer-utility-btn trainer-utility-exam" data-tab="exam"><span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/exam.png" alt="" /></span><span class="trainer-utility-copy"><strong>Готов к небольшой проверке?</strong><span>Пройди задания из разных тренажёров в одном экзамене.</span></span><span class="trainer-utility-action">К экзамену</span></button>
           <button type="button" class="tab-btn trainer-utility-btn trainer-utility-progress" data-tab="progress">
             <span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/progress.png" alt="" /></span>
             <span class="trainer-utility-copy">
@@ -171,6 +211,7 @@
             <span class="trainer-utility-action">Открыть</span>
           </button>
         </div>
+        </section>
       </section>
 
       <section class="trainer-detail-intro" id="trainer-detail-intro" hidden>
@@ -193,24 +234,29 @@
             </span>
           </div>
           <nav class="trainer-drawer-nav">
-            <button type="button" class="trainer-drawer-home" id="trainer-drawer-home"><span><img class="trainer-menu-icon" src="assets/trainer-icons/overview.png" alt="" /></span>Обзор</button>
+            <button type="button" class="trainer-drawer-home" id="trainer-drawer-home"><span class="trainer-drawer-home-label">Главная</span></button>
+            <div class="trainer-drawer-submenu" id="trainer-drawer-home-submenu">
+              <button type="button" class="trainer-drawer-sublink" data-home-target="#home-assessment"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/assessment.png" alt="" /></span><span>Оценка навыков</span></button>
+              <button type="button" class="trainer-drawer-sublink" data-home-target="#training-plan"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/training-plan.png" alt="" /></span><span>План тренировок</span></button>
+            </div>
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main" data-filter="all">Тренажеры</button>
 
-            <p>Память</p>
+            <button type="button" class="trainer-drawer-category" data-filter="memory">Память</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="number-series"><span><img class="trainer-menu-icon" src="assets/trainer-icons/number-series.png" alt="" /></span>Числовой ряд</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="words"><span><img class="trainer-menu-icon" src="assets/trainer-icons/words.png" alt="" /></span>Запоминание слов</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="numbers" disabled aria-disabled="true"><span><img class="trainer-menu-icon" src="assets/trainer-icons/numbers.png" alt="" /></span>Запоминание чисел</button>
 
-            <p>Мышление</p>
-            <button type="button" class="tab-btn trainer-drawer-link" data-tab="math"><span><img class="trainer-menu-icon" src="assets/trainer-icons/math.png" alt="" /></span>Счет в уме</button>
-            <button type="button" class="tab-btn trainer-drawer-link" data-tab="balda"><span><img class="trainer-menu-icon" src="assets/trainer-icons/balda.png" alt="" /></span>Балда</button>
-            <button type="button" class="tab-btn trainer-drawer-link" data-tab="what-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>Что за слово?</button>
-
-            <p>Внимание</p>
+            <button type="button" class="trainer-drawer-category" data-filter="attention">Внимание</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="guess-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/guess-word.png" alt="" /></span>Угадай слово</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="attention"><span><img class="trainer-menu-icon" src="assets/trainer-icons/attention.png" alt="" /></span>Детали на фото</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="schulte"><span><img class="trainer-menu-icon" src="assets/trainer-icons/schulte.png" alt="" /></span>Таблицы Шульте</button>
 
-            <p>Ещё</p>
+            <button type="button" class="trainer-drawer-category" data-filter="thinking">Мышление</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="math"><span><img class="trainer-menu-icon" src="assets/trainer-icons/math.png" alt="" /></span>Счет в уме</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="balda"><span><img class="trainer-menu-icon" src="assets/trainer-icons/balda.png" alt="" /></span>Балда</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="what-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>Что за слово?</button>
+
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main" data-home-target="#other-section">Другое</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="exam"><span><img class="trainer-menu-icon" src="assets/trainer-icons/exam.png" alt="" /></span>Экзамен</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="progress"><span><img class="trainer-menu-icon" src="assets/trainer-icons/progress.png" alt="" /></span>Мой прогресс</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="leaderboard"><span><img class="trainer-menu-icon" src="assets/trainer-icons/leaderboard.png" alt="" /></span>Таблица лидеров</button>
@@ -859,6 +905,27 @@
         </div>
         <div id="exam-review" class="num-review" hidden></div>
         <button type="button" id="exam-stop" class="btn btn-stop">Закончить экзамен</button>
+      </section>
+
+      <section class="panel assessment-stage-prep" id="assessment-panel">
+        <div class="panel-head">
+          <h2 id="assessment-title">Оценка навыков</h2>
+          <p id="assessment-description">Пройди три упражнения на память, внимание и мышление.</p>
+        </div>
+        <div id="assessment-current-exercise" class="assessment-current-exercise" aria-live="polite"></div>
+        <div id="assessment-progress" class="series-progress assessment-series-progress">Упражнение №0/3</div>
+        <div class="challenge challenge-hint assessment-task" id="assessment-task">Нажми «Начать оценку»</div>
+        <form id="assessment-form" class="answer-form">
+          <input id="assessment-answer" type="text" inputmode="numeric" placeholder="Ответ появится после старта" autocomplete="off" required disabled />
+          <textarea id="assessment-words-answer" rows="4" placeholder="Введи слова" autocomplete="off" required disabled hidden></textarea>
+          <div class="assessment-actions">
+            <button id="assessment-submit" class="btn" type="submit">Дальше</button>
+            <button id="assessment-skip-round" class="btn btn-ghost" type="button" hidden>Пропустить</button>
+          </div>
+        </form>
+        <p id="assessment-feedback" class="feedback"></p>
+        <div id="assessment-summary" class="challenge challenge-hint assessment-summary" hidden></div>
+        <button type="button" id="assessment-stop" class="btn btn-stop">Закончить оценку</button>
       </section>
 
       <section class="panel" id="balda-panel">
