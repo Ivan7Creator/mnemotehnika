@@ -6337,3 +6337,53 @@ textarea {
   justify-self: center;
   width: calc(50% - 0.25rem);
 }
+
+/* iOS native select styling can ignore inherited text color and keep the arrow at the edge. */
+#math-difficulty,
+#num-difficulty,
+#word-level,
+#guess-word-percent,
+#what-word-difficulty,
+#attention-difficulty,
+#schulte-difficulty,
+#balda-difficulty,
+#exam-difficulty {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+@media (max-width: 760px) {
+  #number-series-panel,
+  #number-series-panel .num-action-controls {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #number-series-panel .num-action-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #number-series-panel #num-difficulty-preview {
+    justify-self: stretch;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  #number-series-panel .num-preview-content {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #number-series-panel .math-preview-example-group,
+  #number-series-panel #num-preview-examples {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
