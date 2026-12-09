@@ -6460,6 +6460,54 @@ textarea {
     max-width: 100%;
   }
 }
+
+/* Mobile exercise previews: constrain nested layouts and keep a balanced 2 + 1 grid. */
+@media (max-width: 760px) {
+  .panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel .math-action-controls,
+  .panel .num-action-controls,
+  .panel .word-action-controls,
+  .panel .schulte-action-controls,
+  .panel .what-word-controls,
+  .panel .balda-action-controls,
+  .panel .attention-action-controls,
+  .panel .guess-word-controls,
+  .panel .math-difficulty-preview,
+  .panel .math-preview-content,
+  .panel .math-preview-example-group,
+  .panel .math-preview-examples {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .panel .math-preview-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel .math-preview-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #math-panel .math-preview-examples > :last-child:nth-child(odd):not(:only-child),
+  #balda-panel #balda-preview-examples > :last-child:nth-child(odd):not(:only-child),
+  #schulte-panel #schulte-preview-examples > :last-child:nth-child(odd):not(:only-child),
+  #what-word-panel #what-word-preview-examples > :last-child:nth-child(odd):not(:only-child),
+  #words-panel #word-preview-examples > :last-child:nth-child(odd):not(:only-child),
+  #attention-panel #attention-preview-examples > :last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - 0.5rem) / 2);
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 .guess-word-preview-examples .guess-word-preview-word:last-child {
   grid-column: 1 / -1;
   justify-self: center;
