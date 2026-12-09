@@ -6398,6 +6398,56 @@ textarea {
   width: calc(50% - 0.25rem);
 }
 
+/* Align every exercise difficulty row to the same width and side margins. */
+.math-mode-row,
+.num-mode-row,
+.word-mode-row,
+.schulte-mode-row,
+.balda-mode-row,
+.attention-mode-row,
+.guess-word-mode-row,
+.what-word-mode-row {
+  display: grid;
+  width: min(calc(100% - 1rem), 360px);
+  max-width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  box-sizing: border-box;
+  justify-content: stretch;
+  justify-items: stretch;
+}
+
+.math-mode-row > label:has(> #math-difficulty),
+.num-mode-row > label:has(> #num-difficulty),
+.word-mode-row > label:has(> #word-level),
+.schulte-mode-row > label:has(> #schulte-difficulty),
+.balda-mode-row > label:has(> #balda-difficulty),
+.attention-mode-row > label:has(> #attention-difficulty),
+.guess-word-mode-row > label:has(> #guess-word-percent),
+.what-word-mode-row > label:has(> #what-word-difficulty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  column-gap: 0.65rem;
+  align-items: center;
+  justify-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.math-mode-row > label:has(> #math-difficulty) select,
+.num-mode-row > label:has(> #num-difficulty) select,
+.word-mode-row > label:has(> #word-level) select,
+.schulte-mode-row > label:has(> #schulte-difficulty) select,
+.balda-mode-row > label:has(> #balda-difficulty) select,
+.attention-mode-row > label:has(> #attention-difficulty) select,
+.guess-word-mode-row > label:has(> #guess-word-percent) select,
+.what-word-mode-row > label:has(> #what-word-difficulty) select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 /* iOS native select styling can ignore inherited text color and keep the arrow at the edge. */
 #math-difficulty,
 #num-difficulty,
@@ -6427,7 +6477,43 @@ textarea {
   color: var(--ink);
 }
 
+/* Keep native mobile focus styles from adding an inconsistent blue halo. */
+select:focus,
+select:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--line) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (max-width: 760px) {
+  #math-panel,
+  #math-panel .math-action-controls,
+  #math-panel #math-difficulty-preview,
+  #math-panel .math-preview-content,
+  #math-panel .math-preview-copy,
+  #math-panel .math-preview-example-group,
+  #math-panel #math-preview-examples {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #math-panel #math-difficulty-preview {
+    justify-self: stretch;
+    margin-inline: 0;
+  }
+
+  #math-panel .math-preview-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #math-panel .math-preview-content > *,
+  #math-panel .math-preview-examples > * {
+    min-width: 0;
+  }
+
   #number-series-panel,
   #number-series-panel .num-action-controls {
     min-width: 0;
