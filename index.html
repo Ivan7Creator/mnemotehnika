@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261208-mobile-fix-2" />
+    <link rel="stylesheet" href="styles.css?v=20261209-assessment-results-polish" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -239,7 +239,7 @@
               <button type="button" class="trainer-drawer-sublink" data-home-target="#home-assessment"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/assessment.png" alt="" /></span><span>Оценка навыков</span></button>
               <button type="button" class="trainer-drawer-sublink" data-home-target="#training-plan"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/training-plan.png" alt="" /></span><span>План тренировок</span></button>
             </div>
-            <button type="button" class="trainer-drawer-category trainer-drawer-category-main" data-filter="all">Тренажеры</button>
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main trainer-drawer-section-start" data-filter="all">Тренажеры</button>
 
             <button type="button" class="trainer-drawer-category" data-filter="memory">Память</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="number-series"><span><img class="trainer-menu-icon" src="assets/trainer-icons/number-series.png" alt="" /></span>Числовой ряд</button>
@@ -256,7 +256,7 @@
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="balda"><span><img class="trainer-menu-icon" src="assets/trainer-icons/balda.png" alt="" /></span>Балда</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="what-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>Что за слово?</button>
 
-            <button type="button" class="trainer-drawer-category trainer-drawer-category-main" data-home-target="#other-section">Другое</button>
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main trainer-drawer-section-start" data-home-target="#other-section">Другое</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="exam"><span><img class="trainer-menu-icon" src="assets/trainer-icons/exam.png" alt="" /></span>Экзамен</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="progress"><span><img class="trainer-menu-icon" src="assets/trainer-icons/progress.png" alt="" /></span>Мой прогресс</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="leaderboard"><span><img class="trainer-menu-icon" src="assets/trainer-icons/leaderboard.png" alt="" /></span>Таблица лидеров</button>
@@ -913,6 +913,11 @@
           <p id="assessment-description">Пройди три упражнения на память, внимание и мышление.</p>
         </div>
         <div id="assessment-current-exercise" class="assessment-current-exercise" aria-live="polite"></div>
+        <div id="assessment-tutorial" class="assessment-tutorial" hidden>
+          <h3>Как проходит упражнение</h3>
+          <ol id="assessment-tutorial-steps"></ol>
+          <button type="button" id="assessment-tutorial-start" class="btn">Начать упражнение</button>
+        </div>
         <div id="assessment-progress" class="series-progress assessment-series-progress">Упражнение №0/3</div>
         <div class="challenge challenge-hint assessment-task" id="assessment-task">Нажми «Начать оценку»</div>
         <form id="assessment-form" class="answer-form">
@@ -1164,6 +1169,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=20261209-assessment-results-polish"></script>
   </body>
 </html>

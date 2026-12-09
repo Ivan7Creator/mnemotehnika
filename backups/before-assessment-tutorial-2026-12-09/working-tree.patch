@@ -1,0 +1,14 @@
+diff --git a/server.js b/server.js
+index da9b266..ed6b0b9 100644
+--- a/server.js
++++ b/server.js
+@@ -70,7 +70,8 @@ server.listen(PORT, () => {
+ });
+ 
+ async function serveStatic(req, res) {
+-  const requestPath = req.url === "/" ? "/index.html" : req.url;
++  const pathname = new URL(req.url || "/", `http://localhost:${PORT}`).pathname;
++  const requestPath = pathname === "/" ? "/index.html" : pathname;
+   const safePath = path.normalize(decodeURIComponent(requestPath)).replace(/^(\.\.[/\\])+/, "");
+   const filePath = path.join(__dirname, safePath);
+ 

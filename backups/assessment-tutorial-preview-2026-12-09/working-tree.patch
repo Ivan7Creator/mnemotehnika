@@ -1,0 +1,203 @@
+diff --git a/app.js b/app.js
+index 95e98b1..ea85a01 100644
+--- a/app.js
++++ b/app.js
+@@ -544,8 +544,8 @@ function setTrainerStage(stage) {
+ 
+ function setAssessmentStage(phase) {
+   const assessmentPanelEl = document.getElementById("assessment-panel");
+-  const stage = phase === "done" ? "result" : phase === "idle" ? "prep" : "task";
+-  assessmentPanelEl.classList.remove("assessment-stage-prep", "assessment-stage-task", "assessment-stage-result");
++  const stage = phase === "done" ? "result" : phase === "idle" ? "prep" : phase === "tutorial" ? "tutorial" : "task";
++  assessmentPanelEl.classList.remove("assessment-stage-prep", "assessment-stage-tutorial", "assessment-stage-task", "assessment-stage-result");
+   assessmentPanelEl.classList.add(`assessment-stage-${stage}`);
+   assessmentPanelEl.classList.toggle("assessment-is-transitioning", phase === "transition");
+   setTrainerStage(stage === "result" ? 3 : stage === "prep" ? 1 : 2);
+@@ -1369,6 +1369,9 @@ const assessmentSkipRoundBtn = document.getElementById("assessment-skip-round");
+ const assessmentStopBtn = document.getElementById("assessment-stop");
+ const assessmentProgressEl = document.getElementById("assessment-progress");
+ const assessmentCurrentExerciseEl = document.getElementById("assessment-current-exercise");
++const assessmentTutorialEl = document.getElementById("assessment-tutorial");
++const assessmentTutorialStepsEl = document.getElementById("assessment-tutorial-steps");
++const assessmentTutorialStartBtn = document.getElementById("assessment-tutorial-start");
+ 
+ 
+ 
+@@ -1389,6 +1392,7 @@ document.getElementById("start-assessment").addEventListener("click", () => {
+ });
+ assessmentSkipRoundBtn.addEventListener("click", skipAssessmentRound);
+ assessmentStopBtn.addEventListener("click", stopAssessmentExercise);
++assessmentTutorialStartBtn.addEventListener("click", beginAssessmentTask);
+ function getAssessmentAnswerField() {
+   return assessmentAnswer;
+ }
+@@ -1565,6 +1569,8 @@ function startAssessment() {
+   state.assessment.correctCount = 0;
+   state.assessment.results = [];
+   assessmentForm.hidden = false;
++  assessmentTaskEl.hidden = false;
++  assessmentTutorialEl.hidden = true;
+   assessmentCurrentExerciseEl.hidden = false;
+   assessmentProgressEl.hidden = false;
+   assessmentStopBtn.hidden = false;
+@@ -1593,19 +1599,51 @@ function runNextAssessmentTask() {
+   state.assessment.currentTask = task;
+   assessmentPanelEl.className = assessmentPanelEl.className.replace(/\bassessment-mode-\S+/g, "");
+   assessmentPanelEl.classList.add(`assessment-mode-${task.kind}`);
+-  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
++  state.assessment.phase = "tutorial";
+   setAssessmentStage(state.assessment.phase);
+   assessmentFeedback.textContent = "";
+   assessmentFeedback.className = "feedback";
+   assessmentForm.reset();
++  assessmentForm.hidden = true;
++  assessmentTaskEl.hidden = true;
++  assessmentTutorialEl.hidden = false;
++  assessmentTutorialStartBtn.textContent = "Начать упражнение";
++  renderAssessmentTutorial(task);
+   assessmentForm.classList.toggle("is-math-task", task.kind === "math");
+   assessmentSummaryEl.hidden = true;
+   updateAssessmentStats();
++  syncAssessmentControls();
++}
++
++function renderAssessmentTutorial(task) {
++  const selectorsByKind = {
++    numbers: ["#num-help ol li:nth-child(2)", "#num-help ol li:nth-child(3)"],
++    "guess-word": ["#guess-word-panel .exercise-help ol li:last-child"],
++    math: ["#math-help ol li:last-child"],
++  };
++  const instructions = (selectorsByKind[task.kind] || [])
++    .map((selector) => document.querySelector(selector)?.textContent.trim())
++    .filter(Boolean);
++  assessmentTutorialStepsEl.replaceChildren(...instructions.map((instruction) => {
++    const item = document.createElement("li");
++    item.textContent = instruction;
++    return item;
++  }));
++}
++
++function beginAssessmentTask() {
++  const task = state.assessment.currentTask;
++  if (!state.assessment.active || state.assessment.phase !== "tutorial" || !task) return;
+ 
++  assessmentTutorialEl.hidden = true;
++  assessmentTaskEl.hidden = false;
++  assessmentForm.hidden = false;
++  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
++  setAssessmentStage(state.assessment.phase);
++  updateAssessmentStats();
+   if (task.kind === "math") presentAssessmentMathTask(task);
+   if (task.kind === "numbers") presentAssessmentNumberTask(task);
+   if (task.kind === "guess-word") presentAssessmentGuessWordTask(task);
+-
+   syncAssessmentControls();
+ }
+ 
+@@ -1754,6 +1792,8 @@ function finishInitialAssessment() {
+   assessmentSummaryEl.innerHTML = `<div class="assessment-summary-head"><span class="assessment-kicker">Первичная оценка завершена</span><h3>Твои результаты</h3><p>Это стартовая точка. Возвращайся к упражнениям регулярно и сравнивай, как меняется точность.</p></div><div class="assessment-result-list">${report}</div><button type="button" class="assessment-back-button" id="assessment-back">Составить план</button>`;
+   assessmentSummaryEl.hidden = false;
+   assessmentForm.hidden = true;
++  assessmentTaskEl.hidden = true;
++  assessmentTutorialEl.hidden = true;
+   assessmentCurrentExerciseEl.hidden = true;
+   assessmentProgressEl.hidden = true;
+   assessmentStopBtn.hidden = true;
+@@ -1776,6 +1816,9 @@ function stopAssessmentExercise(options = {}) {
+   state.assessment.correctCount = 0;
+   state.assessment.results = [];
+   assessmentForm.reset();
++  assessmentForm.hidden = false;
++  assessmentTaskEl.hidden = false;
++  assessmentTutorialEl.hidden = true;
+   assessmentSummaryEl.hidden = true;
+   assessmentSummaryEl.innerHTML = "";
+   assessmentFeedback.textContent = "";
+@@ -1807,7 +1850,7 @@ function updateAssessmentStats() {
+   assessmentCurrentExerciseEl.innerHTML = state.assessment.currentTask
+     ? `<span>Упражнение ${currentTaskNumber} из ${totalTasks} — ${modeLabel}</span>`
+     : "";
+-  assessmentProgressEl.hidden = !["math", "numbers"].includes(state.assessment.currentTask?.kind);
++  assessmentProgressEl.hidden = state.assessment.phase === "tutorial" || !["math", "numbers"].includes(state.assessment.currentTask?.kind);
+   if (state.assessment.currentTask?.kind === "math") {
+     assessmentProgressEl.textContent = `Пример: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.rounds.length}`;
+     return;
+diff --git a/index.html b/index.html
+index 9ffd6e1..aedb2f0 100644
+--- a/index.html
++++ b/index.html
+@@ -10,7 +10,7 @@
+       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+       rel="stylesheet"
+     />
+-    <link rel="stylesheet" href="styles.css?v=20261208-mobile-fix-2" />
++    <link rel="stylesheet" href="styles.css?v=20261209-assessment-tutorial" />
+   </head>
+   <body>
+     <svg class="trainer-icon-sprite" aria-hidden="true">
+@@ -913,6 +913,11 @@
+           <p id="assessment-description">Пройди три упражнения на память, внимание и мышление.</p>
+         </div>
+         <div id="assessment-current-exercise" class="assessment-current-exercise" aria-live="polite"></div>
++        <div id="assessment-tutorial" class="assessment-tutorial" hidden>
++          <h3>Как проходить</h3>
++          <ol id="assessment-tutorial-steps"></ol>
++          <button type="button" id="assessment-tutorial-start" class="btn">Начать упражнение</button>
++        </div>
+         <div id="assessment-progress" class="series-progress assessment-series-progress">Упражнение №0/3</div>
+         <div class="challenge challenge-hint assessment-task" id="assessment-task">Нажми «Начать оценку»</div>
+         <form id="assessment-form" class="answer-form">
+diff --git a/server.js b/server.js
+index da9b266..ed6b0b9 100644
+--- a/server.js
++++ b/server.js
+@@ -70,7 +70,8 @@ server.listen(PORT, () => {
+ });
+ 
+ async function serveStatic(req, res) {
+-  const requestPath = req.url === "/" ? "/index.html" : req.url;
++  const pathname = new URL(req.url || "/", `http://localhost:${PORT}`).pathname;
++  const requestPath = pathname === "/" ? "/index.html" : pathname;
+   const safePath = path.normalize(decodeURIComponent(requestPath)).replace(/^(\.\.[/\\])+/, "");
+   const filePath = path.join(__dirname, safePath);
+ 
+diff --git a/styles.css b/styles.css
+index 853dc34..e6130b7 100644
+--- a/styles.css
++++ b/styles.css
+@@ -2826,6 +2826,35 @@ label {
+   display: none !important;
+ }
+ 
++.assessment-tutorial {
++  margin: 1rem 0;
++  padding: 1.15rem 1.25rem;
++  border: 1px solid rgba(196, 75, 50, 0.2);
++  border-radius: 18px;
++  background: linear-gradient(135deg, rgba(255, 244, 221, 0.76), rgba(255, 255, 255, 0.78));
++}
++
++.assessment-tutorial h3 {
++  margin: 0 0 0.65rem;
++  font-family: "Space Grotesk", sans-serif;
++  font-size: 1.05rem;
++}
++
++.assessment-tutorial ol {
++  display: grid;
++  gap: 0.45rem;
++  margin: 0 0 1rem;
++  padding-left: 1.35rem;
++  color: var(--muted);
++}
++
++#assessment-tutorial-start {
++  display: block;
++  width: fit-content;
++  max-width: 100%;
++  margin: 0 auto;
++}
++
+ #assessment-panel #assessment-progress {
+   margin: 0.5rem 0;
+   color: rgba(32, 26, 23, 0.68);

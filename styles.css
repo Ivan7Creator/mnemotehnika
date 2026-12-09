@@ -584,6 +584,13 @@ body {
   text-align: left;
 }
 
+#assessment-panel .assessment-summary {
+  display: block;
+  min-height: 0;
+  border-style: solid;
+  text-align: left;
+}
+
 .assessment-kicker {
   color: var(--accent);
   font-size: 0.82rem;
@@ -658,8 +665,15 @@ body {
 }
 
 .assessment-back-button {
-  margin-top: 1rem;
-  min-height: 48px;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 1rem auto 0;
+  padding: 0.66rem 1rem;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
   color: #fff;
   background: linear-gradient(140deg, var(--accent), #d17340);
 }
@@ -1492,6 +1506,13 @@ body.trainer-home .trainer-breadcrumbs {
   color: var(--ink);
   font-size: 1rem;
   font-weight: 700;
+}
+
+.trainer-drawer-section-start {
+  margin-top: 1.1rem;
+  padding-top: 1.05rem;
+  border-top: 1px solid rgba(32, 26, 23, 0.12);
+  border-radius: 0;
 }
 
 body.assessment-mode .trainer-steps {
@@ -2786,12 +2807,16 @@ label {
 
 #assessment-panel .btn-stop {
   position: relative;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
+}
+
+#assessment-panel.assessment-stage-prep:not(.assessment-is-active) {
+  display: none;
 }
 
 #assessment-panel .btn-stop::before {
   position: absolute;
-  top: -1rem;
+  top: -0.75rem;
   right: 0;
   left: 0;
   height: 1px;
@@ -2824,6 +2849,37 @@ label {
 #assessment-progress[hidden],
 #assessment-stop[hidden] {
   display: none !important;
+}
+
+.assessment-tutorial {
+  margin: 1rem 0 0;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid rgba(196, 75, 50, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 244, 221, 0.76), rgba(255, 255, 255, 0.78));
+  color: rgba(32, 26, 23, 0.8);
+}
+
+.assessment-tutorial h3 {
+  margin: 0 0 0.65rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.assessment-tutorial ol {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0 1rem 1.35rem;
+  padding: 0;
+  line-height: 1.45;
+}
+
+#assessment-tutorial-start {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 #assessment-panel #assessment-progress {
@@ -2863,6 +2919,10 @@ label {
 }
 
 #assessment-panel.assessment-stage-task #assessment-feedback:empty {
+  display: none;
+}
+
+#assessment-panel #assessment-feedback:empty {
   display: none;
 }
 
@@ -4247,7 +4307,7 @@ textarea[aria-invalid="true"] {
   .controls {
     flex-wrap: wrap;
     align-items: stretch;
-    overflow-x: visible;
+    overflow-x: hidden;
   }
 
   .controls label {
@@ -6399,4 +6459,24 @@ textarea {
     min-width: 0;
     max-width: 100%;
   }
+}
+.guess-word-preview-examples .guess-word-preview-word:last-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc((100% - 0.5rem) / 2);
+}
+
+.guess-word-preview-examples {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guess-word-preview-examples .guess-word-preview-word {
+  width: 100%;
+}
+
+.guess-word-preview-examples .guess-word-preview-mask {
+  min-height: 48px;
 }

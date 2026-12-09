@@ -544,8 +544,9 @@ function setTrainerStage(stage) {
 
 function setAssessmentStage(phase) {
   const assessmentPanelEl = document.getElementById("assessment-panel");
-  const stage = phase === "done" ? "result" : phase === "idle" ? "prep" : "task";
-  assessmentPanelEl.classList.remove("assessment-stage-prep", "assessment-stage-task", "assessment-stage-result");
+  const stage = phase === "done" ? "result" : phase === "idle" ? "prep" : phase === "tutorial" ? "tutorial" : "task";
+  assessmentPanelEl.classList.toggle("assessment-is-active", state.assessment.active || phase === "done");
+  assessmentPanelEl.classList.remove("assessment-stage-prep", "assessment-stage-tutorial", "assessment-stage-task", "assessment-stage-result");
   assessmentPanelEl.classList.add(`assessment-stage-${stage}`);
   assessmentPanelEl.classList.toggle("assessment-is-transitioning", phase === "transition");
   setTrainerStage(stage === "result" ? 3 : stage === "prep" ? 1 : 2);
@@ -1369,6 +1370,9 @@ const assessmentSkipRoundBtn = document.getElementById("assessment-skip-round");
 const assessmentStopBtn = document.getElementById("assessment-stop");
 const assessmentProgressEl = document.getElementById("assessment-progress");
 const assessmentCurrentExerciseEl = document.getElementById("assessment-current-exercise");
+const assessmentTutorialEl = document.getElementById("assessment-tutorial");
+const assessmentTutorialStepsEl = document.getElementById("assessment-tutorial-steps");
+const assessmentTutorialStartBtn = document.getElementById("assessment-tutorial-start");
 
 
 
@@ -1389,6 +1393,7 @@ document.getElementById("start-assessment").addEventListener("click", () => {
 });
 assessmentSkipRoundBtn.addEventListener("click", skipAssessmentRound);
 assessmentStopBtn.addEventListener("click", stopAssessmentExercise);
+assessmentTutorialStartBtn.addEventListener("click", beginAssessmentTask);
 function getAssessmentAnswerField() {
   return assessmentAnswer;
 }
@@ -1508,6 +1513,9 @@ function finishAssessmentRoundTask(task) {
     index: index + 1,
     expected: answer.expected,
   }));
+  const progressModeByKind = { numbers: "numbers", "guess-word": "guess-word", math: "math" };
+  const correctAnswers = task.answers.filter((answer) => answer.correct).length;
+  const elapsedSec = task.startedAt ? (Date.now() - task.startedAt) / 1000 : 0;
 
   state.assessment.results.push({
     index: state.assessment.results.length + 1,
@@ -1519,6 +1527,12 @@ function finishAssessmentRoundTask(task) {
     skipped,
     reviewRows,
   });
+  const progressExtra = {
+    difficulty: task.difficulty || "medium",
+    timeSec: elapsedSec,
+    ...(task.kind === "numbers" ? { span: correctAnswers } : { count: correctAnswers }),
+  };
+  applyModeResult(progressModeByKind[task.kind], correct, progressExtra);
   if (correct) state.assessment.correctCount += 1;
 
   assessmentFeedback.textContent = "";
@@ -1538,6 +1552,8 @@ function buildAssessmentQueue() {
       showSeconds: 1.5,
       roundIndex: 0,
       answers: [],
+      difficulty: "medium",
+      startedAt: null,
     },
     {
       kind: "guess-word",
@@ -1545,12 +1561,16 @@ function buildAssessmentQueue() {
       hiddenPercent: 65,
       roundIndex: 0,
       answers: [],
+      difficulty: "medium",
+      startedAt: null,
     },
     {
       kind: "math",
       rounds: Array.from({ length: 5 }, () => buildMathTask(mediumMathConfig)),
       roundIndex: 0,
       answers: [],
+      difficulty: "medium",
+      startedAt: null,
     },
   ];
 }
@@ -1565,6 +1585,8 @@ function startAssessment() {
   state.assessment.correctCount = 0;
   state.assessment.results = [];
   assessmentForm.hidden = false;
+  assessmentTaskEl.hidden = false;
+  assessmentTutorialEl.hidden = true;
   assessmentCurrentExerciseEl.hidden = false;
   assessmentProgressEl.hidden = false;
   assessmentStopBtn.hidden = false;
@@ -1593,19 +1615,52 @@ function runNextAssessmentTask() {
   state.assessment.currentTask = task;
   assessmentPanelEl.className = assessmentPanelEl.className.replace(/\bassessment-mode-\S+/g, "");
   assessmentPanelEl.classList.add(`assessment-mode-${task.kind}`);
-  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
+  state.assessment.phase = "tutorial";
   setAssessmentStage(state.assessment.phase);
   assessmentFeedback.textContent = "";
   assessmentFeedback.className = "feedback";
   assessmentForm.reset();
+  assessmentForm.hidden = true;
+  assessmentTaskEl.hidden = true;
+  assessmentTutorialEl.hidden = false;
+  assessmentTutorialStartBtn.textContent = "Начать упражнение";
+  renderAssessmentTutorial(task);
   assessmentForm.classList.toggle("is-math-task", task.kind === "math");
   assessmentSummaryEl.hidden = true;
   updateAssessmentStats();
+  syncAssessmentControls();
+}
 
+function renderAssessmentTutorial(task) {
+  const selectorsByKind = {
+    numbers: ["#num-help ol li:nth-child(2)", "#num-help ol li:nth-child(3)"],
+    "guess-word": ["#guess-word-panel .exercise-help ol li:last-child"],
+    math: ["#math-help ol li:last-child"],
+  };
+  const instructions = (selectorsByKind[task.kind] || [])
+    .map((selector) => document.querySelector(selector)?.textContent.trim())
+    .filter(Boolean);
+  assessmentTutorialStepsEl.replaceChildren(...instructions.map((instruction) => {
+    const item = document.createElement("li");
+    item.textContent = instruction;
+    return item;
+  }));
+}
+
+function beginAssessmentTask() {
+  const task = state.assessment.currentTask;
+  if (!state.assessment.active || state.assessment.phase !== "tutorial" || !task) return;
+
+  assessmentTutorialEl.hidden = true;
+  assessmentTaskEl.hidden = false;
+  assessmentForm.hidden = false;
+  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
+  task.startedAt = Date.now();
+  setAssessmentStage(state.assessment.phase);
+  updateAssessmentStats();
   if (task.kind === "math") presentAssessmentMathTask(task);
   if (task.kind === "numbers") presentAssessmentNumberTask(task);
   if (task.kind === "guess-word") presentAssessmentGuessWordTask(task);
-
   syncAssessmentControls();
 }
 
@@ -1751,9 +1806,11 @@ function finishInitialAssessment() {
   dailyTrainingPlan = createDailyTrainingPlan(state.assessment.results);
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
-  assessmentSummaryEl.innerHTML = `<div class="assessment-summary-head"><span class="assessment-kicker">Первичная оценка завершена</span><h3>Твои результаты</h3><p>Это стартовая точка. Возвращайся к упражнениям регулярно и сравнивай, как меняется точность.</p></div><div class="assessment-result-list">${report}</div><button type="button" class="assessment-back-button" id="assessment-back">Составить план</button>`;
+  assessmentSummaryEl.innerHTML = `<div class="assessment-summary-head"><h3>Твои результаты</h3><p>Первичная оценка завершена. Возвращайся через 3 дня и оцени свои навыки снова.</p></div><div class="assessment-result-list">${report}</div><button type="button" class="assessment-back-button" id="assessment-back">Составить план</button>`;
   assessmentSummaryEl.hidden = false;
   assessmentForm.hidden = true;
+  assessmentTaskEl.hidden = true;
+  assessmentTutorialEl.hidden = true;
   assessmentCurrentExerciseEl.hidden = true;
   assessmentProgressEl.hidden = true;
   assessmentStopBtn.hidden = true;
@@ -1776,6 +1833,9 @@ function stopAssessmentExercise(options = {}) {
   state.assessment.correctCount = 0;
   state.assessment.results = [];
   assessmentForm.reset();
+  assessmentForm.hidden = false;
+  assessmentTaskEl.hidden = false;
+  assessmentTutorialEl.hidden = true;
   assessmentSummaryEl.hidden = true;
   assessmentSummaryEl.innerHTML = "";
   assessmentFeedback.textContent = "";
@@ -1807,7 +1867,7 @@ function updateAssessmentStats() {
   assessmentCurrentExerciseEl.innerHTML = state.assessment.currentTask
     ? `<span>Упражнение ${currentTaskNumber} из ${totalTasks} — ${modeLabel}</span>`
     : "";
-  assessmentProgressEl.hidden = !["math", "numbers"].includes(state.assessment.currentTask?.kind);
+  assessmentProgressEl.hidden = state.assessment.phase === "tutorial" || !["math", "numbers"].includes(state.assessment.currentTask?.kind);
   if (state.assessment.currentTask?.kind === "math") {
     assessmentProgressEl.textContent = `Пример: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.rounds.length}`;
     return;
@@ -1817,7 +1877,7 @@ function updateAssessmentStats() {
     return;
   }
   if (state.assessment.currentTask?.kind === "guess-word") {
-    assessmentProgressEl.hidden = false;
+    assessmentProgressEl.hidden = state.assessment.phase === "tutorial";
     const progressLabel = "Слово";
     assessmentProgressEl.textContent = `${progressLabel}: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.words.length}`;
     return;
@@ -1837,7 +1897,10 @@ function syncAssessmentControls() {
     && Boolean(state.assessment.currentTask);
   const taskKind = state.assessment.currentTask?.kind;
   const canSkipRound = ["math", "numbers", "guess-word"].includes(taskKind);
-  assessmentSubmitBtn.textContent = "Дальше";
+  const currentTask = state.assessment.currentTask;
+  const taskRounds = currentTask?.rounds || currentTask?.values || currentTask?.words || [];
+  const isFinalRound = taskRounds.length > 0 && currentTask.roundIndex >= taskRounds.length - 1;
+  assessmentSubmitBtn.textContent = isFinalRound ? "Проверить" : "Дальше";
   assessmentSkipRoundBtn.hidden = !canSkipRound;
   assessmentSkipRoundBtn.textContent = "Пропустить";
   const hasAnswer = Boolean(assessmentAnswer.value.trim());
