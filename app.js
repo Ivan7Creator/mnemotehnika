@@ -843,7 +843,7 @@ function renderMathReview() {
     <div class="word-review-head"><strong>Разбор упражнения</strong></div>
     <div class="word-review-grid">${state.math.reviewRows.map((row) => {
       const expectedAnswer = `${row.expression} = ${row.expected}`;
-      const longAnswerClass = expectedAnswer.length >= 12 ? " math-review-long" : "";
+      const longAnswerClass = expectedAnswer.length >= 18 ? " math-review-long" : "";
       return `
       <div class="word-review-row ${row.correct ? "is-ok" : "is-bad"}${longAnswerClass}">
         <div class="word-review-index">${row.index}</div>

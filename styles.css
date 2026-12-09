@@ -587,7 +587,8 @@ body {
 #assessment-panel .assessment-summary {
   display: block;
   min-height: 0;
-  border-style: solid;
+  border: 1px solid var(--line);
+  border-radius: 24px;
   text-align: left;
 }
 
@@ -635,11 +636,13 @@ body {
 .assessment-result-heading span {
   color: rgba(32, 26, 23, 0.58);
   font-size: 0.8rem;
+  font-weight: 400;
 }
 
 .assessment-result-heading h3 {
   margin: 0.1rem 0 0;
   font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .assessment-result-heading > strong {
