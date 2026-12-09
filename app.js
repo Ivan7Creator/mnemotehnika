@@ -838,14 +838,42 @@ function finishMathSeries(endedEarly = false) {
   updateTrainingPlanResultAction("math", mathAgainBtn);
 }
 
+let mathReviewResizeObserver = null;
+
+function updateMathReviewRowWrapping() {
+  const columns = mathReviewEl.querySelectorAll(".math-review-row .word-review-columns");
+  if (!columns.length || !mathReviewEl.clientWidth) return;
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  columns.forEach((columnGroup) => {
+    const row = columnGroup.closest(".math-review-row");
+    const answer = columnGroup.querySelector(".word-chip.expected");
+    if (!row || !answer) return;
+
+    row.classList.remove("math-review-long");
+    const answerStyle = getComputedStyle(answer);
+    context.font = answerStyle.font;
+    const textWidth = context.measureText(answer.textContent).width;
+    const horizontalSpace = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
+      .reduce((total, property) => total + (Number.parseFloat(answerStyle[property]) || 0), 0);
+    const groupStyle = getComputedStyle(columnGroup);
+    const gap = Number.parseFloat(groupStyle.columnGap) || 0;
+    const columnWidth = (columnGroup.clientWidth - gap) / 2;
+
+    row.classList.toggle("math-review-long", textWidth + horizontalSpace > columnWidth + 1);
+  });
+}
+
 function renderMathReview() {
   mathReviewEl.innerHTML = `
     <div class="word-review-head"><strong>Разбор упражнения</strong></div>
     <div class="word-review-grid">${state.math.reviewRows.map((row) => {
       const expectedAnswer = `${row.expression} = ${row.expected}`;
-      const longAnswerClass = expectedAnswer.length >= 18 ? " math-review-long" : "";
       return `
-      <div class="word-review-row ${row.correct ? "is-ok" : "is-bad"}${longAnswerClass}">
+      <div class="word-review-row math-review-row ${row.correct ? "is-ok" : "is-bad"}">
         <div class="word-review-index">${row.index}</div>
         <div class="word-review-columns">
           <div class="word-review-col">
@@ -860,6 +888,12 @@ function renderMathReview() {
       </div>`;
     }).join("")}</div>`;
   mathReviewEl.hidden = false;
+  if (!mathReviewResizeObserver && "ResizeObserver" in window) {
+    mathReviewResizeObserver = new ResizeObserver(updateMathReviewRowWrapping);
+    mathReviewResizeObserver.observe(mathReviewEl);
+  }
+  requestAnimationFrame(updateMathReviewRowWrapping);
+  document.fonts?.ready.then(updateMathReviewRowWrapping);
 }
 
 function startMathTimer() {
