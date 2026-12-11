@@ -4632,24 +4632,6 @@ textarea[aria-invalid="true"] {
     gap: 0.4rem;
   }
 
-  .math-review-row .word-review-columns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  .math-review-row .word-review-col {
-    flex: 0 0 var(--math-review-pill-width);
-    width: var(--math-review-pill-width);
-    max-width: 100%;
-  }
-
-  .math-review-row .word-chip {
-    display: flex;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
   .word-review {
     padding: 0.75rem;
   }

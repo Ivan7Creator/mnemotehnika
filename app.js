@@ -894,52 +894,13 @@ function finishMathSeries(endedEarly = false) {
   updateTrainingPlanResultAction("math", mathAgainBtn);
 }
 
-let mathReviewResizeObserver = null;
-
-function updateMathReviewPillWidths() {
-  const rows = [...mathReviewEl.querySelectorAll(".math-review-row")];
-  let sharedPillWidth = 0;
-
-  rows.forEach((row) => {
-    const answer = row.querySelector(".word-chip.expected");
-    const labels = [...row.querySelectorAll(".word-review-label")];
-    if (!answer || labels.length !== 2) return;
-
-    const measureNaturalWidth = (element, isLabel = false) => {
-      const probe = element.cloneNode(true);
-      Object.assign(probe.style, {
-        position: "fixed",
-        left: "-10000px",
-        top: "0",
-        visibility: "hidden",
-        display: isLabel ? "inline-block" : "inline-flex",
-        width: "max-content",
-        maxWidth: "none",
-        overflow: "visible",
-        textOverflow: "clip",
-        whiteSpace: "nowrap",
-      });
-      document.body.append(probe);
-      const width = probe.getBoundingClientRect().width;
-      probe.remove();
-      return width;
-    };
-    sharedPillWidth = Math.max(sharedPillWidth, Math.ceil(Math.max(
-      measureNaturalWidth(answer),
-      ...labels.map((label) => measureNaturalWidth(label, true)),
-    )));
-  });
-
-  rows.forEach((row) => row.style.setProperty("--math-review-pill-width", `${sharedPillWidth}px`));
-}
-
 function renderMathReview() {
   mathReviewEl.innerHTML = `
     <div class="word-review-head"><strong>Разбор упражнения</strong></div>
     <div class="word-review-grid">${state.math.reviewRows.map((row) => {
       const expectedAnswer = `${row.expression} = ${row.expected}`;
       return `
-      <div class="word-review-row math-review-row ${row.correct ? "is-ok" : "is-bad"}">
+      <div class="word-review-row ${row.correct ? "is-ok" : "is-bad"}${isLongReviewWord(expectedAnswer, row.actual) ? " word-review-long" : ""}">
         <div class="word-review-index">${row.index}</div>
         <div class="word-review-columns">
           <div class="word-review-col">
@@ -954,12 +915,6 @@ function renderMathReview() {
       </div>`;
     }).join("")}</div>`;
   mathReviewEl.hidden = false;
-  if (!mathReviewResizeObserver && "ResizeObserver" in window) {
-    mathReviewResizeObserver = new ResizeObserver(updateMathReviewPillWidths);
-    mathReviewResizeObserver.observe(mathReviewEl);
-  }
-  requestAnimationFrame(updateMathReviewPillWidths);
-  document.fonts?.ready.then(updateMathReviewPillWidths);
 }
 
 function startMathTimer() {
