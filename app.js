@@ -894,6 +894,41 @@ function finishMathSeries(endedEarly = false) {
   updateTrainingPlanResultAction("math", mathAgainBtn);
 }
 
+let mathReviewResizeObserver = null;
+
+function updateMathReviewPillWidths() {
+  mathReviewEl.querySelectorAll(".math-review-row").forEach((row) => {
+    const answer = row.querySelector(".word-chip.expected");
+    const labels = [...row.querySelectorAll(".word-review-label")];
+    if (!answer || labels.length !== 2) return;
+
+    const measureNaturalWidth = (element, isLabel = false) => {
+      const probe = element.cloneNode(true);
+      Object.assign(probe.style, {
+        position: "fixed",
+        left: "-10000px",
+        top: "0",
+        visibility: "hidden",
+        display: isLabel ? "inline-block" : "inline-flex",
+        width: "max-content",
+        maxWidth: "none",
+        overflow: "visible",
+        textOverflow: "clip",
+        whiteSpace: "nowrap",
+      });
+      document.body.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    };
+    const pillWidth = Math.ceil(Math.max(
+      measureNaturalWidth(answer),
+      ...labels.map((label) => measureNaturalWidth(label, true)),
+    ));
+    row.style.setProperty("--math-review-pill-width", `${pillWidth}px`);
+  });
+}
+
 function renderMathReview() {
   mathReviewEl.innerHTML = `
     <div class="word-review-head"><strong>Разбор упражнения</strong></div>
@@ -915,6 +950,12 @@ function renderMathReview() {
       </div>`;
     }).join("")}</div>`;
   mathReviewEl.hidden = false;
+  if (!mathReviewResizeObserver && "ResizeObserver" in window) {
+    mathReviewResizeObserver = new ResizeObserver(updateMathReviewPillWidths);
+    mathReviewResizeObserver.observe(mathReviewEl);
+  }
+  requestAnimationFrame(updateMathReviewPillWidths);
+  document.fonts?.ready.then(updateMathReviewPillWidths);
 }
 
 function startMathTimer() {

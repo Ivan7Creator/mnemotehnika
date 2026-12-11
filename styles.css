@@ -4639,9 +4639,15 @@ textarea[aria-invalid="true"] {
   }
 
   .math-review-row .word-review-col {
-    flex: 0 0 max-content;
-    width: max-content;
+    flex: 0 0 var(--math-review-pill-width);
+    width: var(--math-review-pill-width);
     max-width: 100%;
+  }
+
+  .math-review-row .word-chip {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .word-review {

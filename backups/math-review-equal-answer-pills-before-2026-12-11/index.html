@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mnemonic Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=20261209-cognitive-profile" />
+  </head>
+  <body>
+    <svg class="trainer-icon-sprite" aria-hidden="true">
+      <symbol id="icon-number-series" viewBox="0 0 24 24">
+        <path d="M7 3 5 21M14 3l-2 18M3 8h14M2 15h14M18 7l3 3-3 3" />
+      </symbol>
+      <symbol id="icon-words" viewBox="0 0 24 24">
+        <path d="m3 20 7-17 7 17M6 14h8M20 19V6m-3 3 3-3 3 3" />
+      </symbol>
+      <symbol id="icon-numbers" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="13" height="17" rx="2" /><path d="M8 8h7M8 12h4M8 16h6M3 7v12a2 2 0 0 0 2 2h10" />
+      </symbol>
+      <symbol id="icon-math" viewBox="0 0 24 24">
+        <path d="M6 3v8M2 7h8M15 5h7M3 17h7M15 14l7 7M22 14l-7 7" />
+      </symbol>
+      <symbol id="icon-balda" viewBox="0 0 24 24">
+        <circle cx="5" cy="5" r="2" /><circle cx="19" cy="19" r="2" /><path d="M7 5h7a3 3 0 0 1 3 3v8M14 16h3" />
+      </symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24">
+        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-schulte" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" />
+      </symbol>
+      <symbol id="icon-exam" viewBox="0 0 24 24"><path d="M9 5V3h6v2M7 5h10a2 2 0 0 1 2 2v14H5V7a2 2 0 0 1 2-2Z"/><path d="m8 12 2 2 4-4M8 18h8"/></symbol>
+      <symbol id="icon-progress" viewBox="0 0 24 24">
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </symbol>
+      <symbol id="icon-overview" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </symbol>
+    </svg>
+    <div class="bg-shape bg-shape-a"></div>
+    <div class="bg-shape bg-shape-b"></div>
+    <main class="app">
+      <header class="trainer-detail-header" id="trainer-detail-header">
+        <button type="button" class="trainer-menu-toggle" id="trainer-menu-toggle" aria-label="Открыть меню">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="trainer-breadcrumbs" aria-label="Навигация">
+          <button type="button" id="trainer-catalog-link">Главная</button>
+          <span aria-hidden="true">/</span>
+          <span id="trainer-current-name"></span>
+        </nav>
+        <button type="button" class="account-button" id="account-button">Войти</button>
+      </header>
+
+      <header class="hero reveal">
+        <div class="hero-brand">
+          <img src="assets/mnemotehnika-logo.png" alt="" width="72" height="72" />
+          <h1>Мнемотехника</h1>
+        </div>
+        <p class="subtitle">Тренажер памяти и когнитивных навыков</p>
+      </header>
+
+      <section class="home-intro reveal" aria-labelledby="home-intro-title">
+        <div class="home-intro-copy">
+          <h2 id="home-intro-title">Улучшай память, внимание и мышление</h2>
+          <p>Мы объединили упражнения для развития когнитивных навыков с проверенными техниками мнемотехники, чтобы сделать тренировки мозга доступными, интересными и систематическими.</p>
+          <h3>Как это работает?</h3>
+          <ol class="home-intro-steps">
+            <li><strong>Оцените свои навыки</strong><span>Пройдите короткое тестирование, которое покажет ваш текущий результат в упражнениях.</span></li>
+            <li><strong>Получите программу тренировок</strong><span>На основе результатов подберём упражнения и начальный уровень сложности.</span></li>
+            <li><strong>Тренируйтесь и отслеживайте прогресс</strong><span>Выполняйте небольшие задания и наблюдайте, как меняются ваши результаты.</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="home-assessment-section reveal" id="home-assessment" aria-labelledby="home-assessment-title">
+        <div class="trainer-menu-head">
+          <h2 class="trainer-menu-eyebrow" id="home-assessment-title">Оценка навыков</h2>
+        </div>
+        <div class="home-assessment-card">
+          <p>Несколько коротких упражнений помогут оценить ваши навыки памяти, внимания и мышления.</p>
+          <button type="button" class="btn home-assessment-button" id="start-assessment" disabled>Оценить свои навыки</button>
+          <p class="home-assessment-access" id="home-assessment-access" aria-live="polite">Войдите в аккаунт через кнопку «Войти» вверху страницы, чтобы пройти оценку навыков.</p>
+          <small>Это ознакомительная оценка результатов упражнений, а не медицинская диагностика.</small>
+        </div>
+      </section>
+
+      <section class="training-plan-section reveal" id="training-plan" aria-labelledby="training-plan-title">
+        <div class="trainer-menu-head">
+          <h2 class="trainer-menu-eyebrow" id="training-plan-title">План тренировок</h2>
+        </div>
+        <div class="training-plan-card" id="training-plan-card">
+        <div class="training-plan-heading">
+          <span class="training-plan-day" id="training-plan-day">Сегодня</span>
+        </div>
+        <div class="training-plan-progress-copy">
+          <strong id="training-plan-percent">0%</strong>
+          <span id="training-plan-progress-label" aria-hidden="true"></span>
+        </div>
+        <div class="training-plan-progress-track" role="progressbar" id="training-plan-progress" aria-label="Прогресс тренировки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="training-plan-progress-fill"></span>
+        </div>
+        <div class="training-plan-list" id="training-plan-list"></div>
+        <button type="button" class="training-plan-continue" id="training-plan-continue">Начать тренировку</button>
+        <button type="button" class="training-plan-reset" id="training-plan-reset">Сбросить</button>
+        <p class="training-plan-footnote" id="training-plan-note" hidden></p>
+        </div>
+      </section>
+
+      <section class="trainer-menu tabs reveal" id="trainer-menu" aria-labelledby="trainer-menu-title">
+        <div class="trainer-menu-head">
+          <h2 class="trainer-menu-eyebrow" id="trainer-menu-title">Тренажеры</h2>
+        </div>
+
+        <div class="trainer-filters" role="group" aria-label="Фильтр тренажёров">
+          <button type="button" class="trainer-filter active" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" class="trainer-filter" data-filter="memory" aria-pressed="false">Память</button>
+          <button type="button" class="trainer-filter" data-filter="attention" aria-pressed="false">Внимание</button>
+          <button type="button" class="trainer-filter" data-filter="thinking" aria-pressed="false">Мышление</button>
+        </div>
+
+        <div class="trainer-grid">
+          <button type="button" class="tab-btn trainer-card" data-tab="number-series" data-category="memory">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/number-series.png" alt="" /></span>
+            <span class="trainer-card-title">Числовой ряд</span>
+            <span class="trainer-card-description">Запоминай последовательность чисел в рядах и выводи их по памяти.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="words" data-category="memory">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/words.png" alt="" /></span>
+            <span class="trainer-card-title">Запоминание слов</span>
+            <span class="trainer-card-description">Запоминай последовательность слов и выводи их по памяти по порядку.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+          <button type="button" class="tab-btn trainer-card" data-tab="guess-word" data-category="attention">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/guess-word.png" alt="" /></span>
+            <span class="trainer-card-title">Угадай слово</span>
+            <span class="trainer-card-description">Угадай слово по его частично скрытому написанию.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+          <button type="button" class="tab-btn trainer-card" data-tab="what-word" data-category="thinking">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>
+            <span class="trainer-card-title">Что за слово?</span>
+            <span class="trainer-card-description">Восстанавливай слова, добавляя гласные к показанным согласным.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="numbers" data-category="memory" disabled aria-disabled="true">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/numbers.png" alt="" /></span>
+            <span class="trainer-card-title">Запоминание чисел</span>
+            <span class="trainer-card-description">Создавай карточки образов для чисел и проверяй свои ассоциации.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="math" data-category="thinking">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/math.png" alt="" /></span>
+            <span class="trainer-card-title">Счет в уме</span>
+            <span class="trainer-card-description">Решай примеры как можно быстрее и точнее.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="balda" data-category="thinking">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/balda.png" alt="" /></span>
+            <span class="trainer-card-title">Балда</span>
+            <span class="trainer-card-description">Меняй ровно одну букву в каждом слове и доберись до финала.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="attention" data-category="attention">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/attention.png" alt="" /></span>
+            <span class="trainer-card-title">Детали на фото</span>
+            <span class="trainer-card-description">Запоминай детали фотографии и сравнивай ответ с тем, что видит ИИ.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+
+          <button type="button" class="tab-btn trainer-card" data-tab="schulte" data-category="attention">
+            <span class="trainer-card-visual" aria-hidden="true"><img class="trainer-card-icon" src="assets/trainer-icons/schulte.png" alt="" /></span>
+            <span class="trainer-card-title">Таблицы Шульте</span>
+            <span class="trainer-card-description">Находи числа по порядку от 1 до максимума, можно с буквами.</span>
+            <span class="trainer-card-footer"><span class="trainer-card-start">Начать</span></span>
+          </button>
+        </div>
+
+        <section class="trainer-utility-section" id="other-section" aria-labelledby="other-section-title">
+          <div class="trainer-menu-head">
+            <h2 class="trainer-menu-eyebrow" id="other-section-title">Другое</h2>
+          </div>
+        <div class="trainer-utility-nav" aria-label="Результаты">
+          <button type="button" class="tab-btn trainer-utility-btn trainer-utility-exam" data-tab="exam"><span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/exam.png" alt="" /></span><span class="trainer-utility-copy"><strong>Готов к небольшой проверке?</strong><span>Пройди задания из разных тренажёров в одном экзамене.</span></span><span class="trainer-utility-action">К экзамену</span></button>
+          <button type="button" class="tab-btn trainer-utility-btn trainer-utility-progress" data-tab="progress">
+            <span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/progress.png" alt="" /></span>
+            <span class="trainer-utility-copy">
+              <strong>Мой прогресс</strong>
+              <span>Следи за точностью, рекордами и сериями занятий.</span>
+            </span>
+            <span class="trainer-utility-action">Смотреть</span>
+          </button>
+          <button type="button" class="tab-btn trainer-utility-btn trainer-utility-progress" data-tab="leaderboard">
+            <span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/leaderboard.png" alt="" /></span>
+            <span class="trainer-utility-copy"><strong>Таблица лидеров</strong><span>Сравнивай результаты с другими участниками.</span></span>
+            <span class="trainer-utility-action">Открыть</span>
+          </button>
+        </div>
+        </section>
+      </section>
+
+      <section class="trainer-detail-intro" id="trainer-detail-intro" hidden>
+        <h1 id="trainer-detail-title"></h1>
+        <p class="trainer-detail-description" id="trainer-detail-description"></p>
+        <div class="trainer-steps" aria-label="Этапы упражнения">
+          <div class="trainer-step active"><span>1</span><strong>Подготовка</strong></div>
+          <div class="trainer-step"><span>2</span><strong>Задание</strong></div>
+          <div class="trainer-step"><span>3</span><strong>Результат</strong></div>
+        </div>
+      </section>
+
+      <div class="trainer-drawer-layer" id="trainer-drawer-layer" hidden>
+        <button type="button" class="trainer-drawer-backdrop" id="trainer-drawer-backdrop" aria-label="Закрыть меню"></button>
+        <aside class="trainer-drawer" aria-label="Меню тренажёров">
+          <div class="trainer-drawer-head">
+            <span class="trainer-drawer-brand">
+              <img src="assets/mnemotehnika-logo.png" alt="" width="48" height="48" />
+              <strong>Мнемотехника</strong>
+            </span>
+          </div>
+          <nav class="trainer-drawer-nav">
+            <button type="button" class="trainer-drawer-home" id="trainer-drawer-home"><span class="trainer-drawer-home-label">Главная</span></button>
+            <div class="trainer-drawer-submenu" id="trainer-drawer-home-submenu">
+              <button type="button" class="trainer-drawer-sublink" data-home-target="#home-assessment"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/assessment.png" alt="" /></span><span>Оценка навыков</span></button>
+              <button type="button" class="trainer-drawer-sublink" data-home-target="#training-plan"><span class="trainer-drawer-sublink-icon"><img src="assets/trainer-icons/training-plan.png" alt="" /></span><span>План тренировок</span></button>
+            </div>
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main trainer-drawer-section-start" data-filter="all">Тренажеры</button>
+
+            <button type="button" class="trainer-drawer-category" data-filter="memory">Память</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="number-series"><span><img class="trainer-menu-icon" src="assets/trainer-icons/number-series.png" alt="" /></span>Числовой ряд</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="words"><span><img class="trainer-menu-icon" src="assets/trainer-icons/words.png" alt="" /></span>Запоминание слов</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="numbers" disabled aria-disabled="true"><span><img class="trainer-menu-icon" src="assets/trainer-icons/numbers.png" alt="" /></span>Запоминание чисел</button>
+
+            <button type="button" class="trainer-drawer-category" data-filter="attention">Внимание</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="guess-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/guess-word.png" alt="" /></span>Угадай слово</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="attention"><span><img class="trainer-menu-icon" src="assets/trainer-icons/attention.png" alt="" /></span>Детали на фото</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="schulte"><span><img class="trainer-menu-icon" src="assets/trainer-icons/schulte.png" alt="" /></span>Таблицы Шульте</button>
+
+            <button type="button" class="trainer-drawer-category" data-filter="thinking">Мышление</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="math"><span><img class="trainer-menu-icon" src="assets/trainer-icons/math.png" alt="" /></span>Счет в уме</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="balda"><span><img class="trainer-menu-icon" src="assets/trainer-icons/balda.png" alt="" /></span>Балда</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="what-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>Что за слово?</button>
+
+            <button type="button" class="trainer-drawer-category trainer-drawer-category-main trainer-drawer-section-start" data-home-target="#other-section">Другое</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="exam"><span><img class="trainer-menu-icon" src="assets/trainer-icons/exam.png" alt="" /></span>Экзамен</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="progress"><span><img class="trainer-menu-icon" src="assets/trainer-icons/progress.png" alt="" /></span>Мой прогресс</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="leaderboard"><span><img class="trainer-menu-icon" src="assets/trainer-icons/leaderboard.png" alt="" /></span>Таблица лидеров</button>
+          </nav>
+        </aside>
+      </div>
+
+      <section class="panel math-stage-prep" id="math-panel">
+        <div class="panel-head">
+          <h2>Счет в уме</h2>
+          <p>Решай примеры как можно быстрее и точнее.</p>
+        </div>
+        <details class="exercise-help math-help" id="math-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности.</li>
+            <li>Вводи ответы по очереди и проверь, правильно ли ты все посчитал.</li>
+          </ol>
+        </details>
+        <div class="math-action-controls">
+          <div class="controls math-mode-row">
+            <label id="math-difficulty-wrap">
+              Сложность
+              <select id="math-difficulty">
+                <option value="easy" selected>Лёгкая</option>
+                <option value="hard">Средняя</option>
+                <option value="medium">Высокая</option>
+                <option value="expert">Экспертная</option>
+              </select>
+            </label>
+          </div>
+          <details class="math-difficulty-preview" id="math-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Операции</span>
+                  <div class="math-preview-tags math-preview-operations" id="math-preview-tags" aria-label="Операции"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Тип числа</span>
+                  <div class="math-preview-tags math-preview-number-type" id="math-preview-number-type" aria-label="Тип числа"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Кол-во примеров</span>
+                  <div class="math-preview-tags math-preview-ranges" id="math-preview-rounds" aria-label="Количество примеров"></div>
+                </div>
+              </div>
+              <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples" id="math-preview-examples" aria-label="Примеры заданий"></div></div>
+            </div>
+          </details>
+          <div class="math-start-row">
+            <button type="button" id="math-new" class="btn math-start-btn">Решать</button>
+          </div>
+        </div>
+        <div class="metrics-row" hidden>
+          <span id="math-timer" class="meta-chip">Таймер: 0.0с</span>
+          <span id="math-best-time" class="meta-chip">Рекорд: --</span>
+        </div>
+        <div id="math-series-progress" class="series-progress" hidden>Пример: 0/5</div>
+        <div class="challenge" id="math-task" hidden></div>
+        <form id="math-form" class="answer-form" novalidate>
+          <input
+            id="math-answer"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Введи ответ"
+            autocomplete="off"
+            disabled
+          />
+          <p id="math-answer-validation" class="field-validation" aria-live="polite"></p>
+          <button class="btn" type="submit">Дальше</button>
+          <button type="button" id="math-skip" class="btn btn-ghost">Пропустить</button>
+        </form>
+        <div id="math-result" class="math-result">
+          <h3>Тренировка завершена</h3>
+          <div class="math-result-card">
+            <p id="math-feedback" class="feedback" aria-live="polite"></p>
+          </div>
+          <div id="math-review" class="word-review" hidden></div>
+          <button type="button" id="math-again" class="btn math-again-btn">Ещё упражнение</button>
+        </div>
+        <button type="button" id="math-stop" class="btn btn-stop">Закончить упражнение</button>
+      </section>
+
+      <section class="panel num-stage-prep" id="number-series-panel">
+        <div class="panel-head">
+          <h2>Числовой ряд</h2>
+          <p>Запоминай последовательность чисел в рядах и далее выводи их по памяти.</p>
+        </div>
+        <details class="exercise-help num-help" id="num-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности.</li>
+            <li>Запомни каждый показанный ряд и введи его по памяти по порядку.</li>
+            <li>Введи числа всех рядов и проверь, правильно ли ты всё запомнил.</li>
+          </ol>
+        </details>
+        <div class="num-action-controls">
+          <div class="controls num-mode-row">
+            <label id="num-difficulty-wrap">
+              Сложность
+              <select id="num-difficulty">
+                <option value="easy" selected>Лёгкая</option>
+                <option value="medium">Средняя</option>
+                <option value="hard">Высокая</option>
+                <option value="expert">Экспертная</option>
+              </select>
+            </label>
+          </div>
+          <details class="math-difficulty-preview num-difficulty-preview" id="num-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content num-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Чисел в ряду</span>
+                  <div class="math-preview-tags math-preview-number-type" id="num-preview-digits" aria-label="Количество чисел в ряду"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Время показа ряда</span>
+                  <div class="math-preview-tags math-preview-ranges" id="num-preview-duration" aria-label="Время показа ряда"></div>
+                </div>
+              </div>
+              <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples" id="num-preview-examples" aria-label="Примеры числовых рядов"></div></div>
+            </div>
+          </details>
+          <div class="num-start-row">
+            <button type="button" id="num-start" class="btn num-start-btn">Решать</button>
+          </div>
+          <button type="button" id="num-next" class="btn btn-ghost" disabled hidden>Следующий ряд</button>
+        </div>
+        <div class="metrics-row">
+          <span id="num-timer" class="meta-chip" hidden>Таймер: 0.0с</span>
+          <span id="num-best-time" class="meta-chip" hidden>Рекорд: --</span>
+        </div>
+        <div id="num-series-progress" class="series-progress" hidden>Ряд: 0/6</div>
+        <div class="challenge mono" id="num-task" hidden></div>
+        <form id="num-form" class="answer-form">
+          <input
+            id="num-answer"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Введи ряд"
+            autocomplete="off"
+            aria-describedby="num-answer-validation"
+          />
+          <p id="num-answer-validation" class="field-validation" aria-live="polite"></p>
+          <button class="btn" type="submit">Проверить</button>
+          <button type="button" id="num-skip" class="btn btn-ghost">Пропустить</button>
+        </form>
+        <button type="button" id="num-stop" class="btn btn-stop">Закончить упражнение</button>
+        <div id="num-result" class="math-result num-result">
+          <h3>Тренировка завершена</h3>
+          <div class="math-result-card">
+            <p id="num-feedback" class="feedback" aria-live="polite"></p>
+          </div>
+          <div id="num-review" class="num-review" hidden></div>
+          <button type="button" id="num-again" class="btn math-again-btn">Ещё упражнение</button>
+        </div>
+      </section>
+
+      <section class="panel" id="numbers-panel">
+        <div class="panel-head">
+          <h2>Запоминание чисел</h2>
+          <p>Карточки образов для чисел, тренировка по рядам и проверка ассоциаций.</p>
+        </div>
+        <div class="memory-stats">
+          <div class="memory-stat-pill">
+            Количество текущих ассоциаций: <span id="memory-card-count">0</span>
+          </div>
+        </div>
+        <div class="memory-layout">
+          <section class="memory-subpanel">
+            <div class="panel-head">
+              <h3>Новая ассоциация</h3>
+              <p>Добавляй персонажа, действие и предмет для двузначного числа.</p>
+            </div>
+            <form id="memory-card-form" class="answer-form memory-form">
+              <div id="memory-edit-banner" class="memory-edit-banner" hidden>
+                <span>Сейчас редактируется сохраненная ассоциация</span>
+                <button type="button" id="memory-cancel-edit" class="btn btn-ghost">Отмена</button>
+              </div>
+              <label class="memory-field memory-file-field">
+                <span>Фото</span>
+                <input id="memory-image-input" type="file" accept="image/*" />
+              </label>
+              <label class="memory-field">
+                <span>Число</span>
+                <input
+                  id="memory-number-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  placeholder="Введите двузначное число"
+                  required
+                />
+              </label>
+              <label class="memory-field">
+                <span>Персонаж</span>
+                <input id="memory-text1-input" type="text" placeholder="Введите имя" required />
+              </label>
+              <label class="memory-field">
+                <span>Действие</span>
+                <input id="memory-text2-input" type="text" placeholder="Введите действие" required />
+              </label>
+              <label class="memory-field">
+                <span>Предмет</span>
+                <input id="memory-text3-input" type="text" placeholder="Введите предмет" required />
+              </label>
+              <div class="memory-actions">
+                <button id="memory-submit-btn" type="submit" class="btn">Добавить ассоциацию</button>
+                <button type="button" id="memory-clear-all-btn" class="btn btn-ghost">Очистить все</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="memory-subpanel">
+            <div class="panel-head">
+              <h3>Тренировка</h3>
+              <p>Ряды по 3 числа.</p>
+            </div>
+            <div class="memory-trainer">
+              <label class="memory-field memory-trainer-config">
+                <span>Сколько рядов показать</span>
+                <select id="memory-row-count-select">
+                  <option value="1">1 ряд</option>
+                  <option value="2">2 ряда</option>
+                  <option value="3">3 ряда</option>
+                  <option value="4">4 ряда</option>
+                  <option value="5">5 рядов</option>
+                  <option value="6">6 рядов</option>
+                  <option value="7">7 рядов</option>
+                  <option value="8">8 рядов</option>
+                  <option value="9">9 рядов</option>
+                  <option value="10">10 рядов</option>
+                </select>
+              </label>
+
+              <div class="memory-trainer-progress" id="memory-trainer-progress">Ряд 1 из 1</div>
+
+              <div class="memory-trainer-rows" id="memory-random-rows">
+                <div class="memory-trainer-numbers">
+                  <div class="memory-trainer-number">—</div>
+                  <div class="memory-trainer-number">—</div>
+                  <div class="memory-trainer-number">—</div>
+                </div>
+              </div>
+
+              <div class="memory-actions">
+                <button id="memory-random-btn" class="btn" type="button">Начать запоминание</button>
+                <button id="memory-next-row-btn" class="btn btn-ghost" type="button">Дальше</button>
+                <button id="memory-toggle-answer-btn" class="btn btn-ghost" type="button">Готов</button>
+              </div>
+
+              <div class="memory-check-panel">
+                <label class="memory-field">
+                  <span>Проверка</span>
+                  <textarea
+                    id="memory-check-input"
+                    class="memory-check-input"
+                    placeholder="Введите числа по порядку через пробел или с новой строки"
+                  ></textarea>
+                </label>
+                <div class="memory-actions">
+                  <button id="memory-check-btn" class="btn" type="button">Проверить</button>
+                  <button id="memory-show-associations-btn" class="btn btn-ghost" type="button">Показать ассоциации</button>
+                  <button id="memory-restart-btn" class="btn btn-ghost" type="button">Начать заново</button>
+                </div>
+                <div id="memory-check-result" class="memory-check-result" hidden></div>
+                <div id="memory-answer-cards" class="memory-answer-cards" hidden></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="memory-subpanel memory-collection-panel">
+          <div class="panel-head">
+            <div>
+              <h3>Мои ассоциации</h3>
+              <p>Все сохраненные карточки персонажей.</p>
+            </div>
+            <label class="memory-filter">
+              <span>Фильтр по числу</span>
+              <select id="memory-card-filter">
+                <option value="all">Все</option>
+              </select>
+            </label>
+          </div>
+          <div id="memory-empty-state" class="memory-empty-state">
+            Пока нет ассоциаций. Добавь первую карточку и сразу можно будет тренироваться.
+          </div>
+          <div id="memory-card-grid" class="memory-card-grid"></div>
+        </section>
+      </section>
+
+      <section class="panel word-stage-prep" id="words-panel">
+        <div class="panel-head">
+          <h2>Запоминание слов</h2>
+          <p>Запоминай последовательность слов и далее выводи их по памяти по порядку.</p>
+        </div>
+        <details class="exercise-help word-help" id="word-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности и язык слов.</li>
+            <li>Запомни слова в том порядке, в котором они появляются.</li>
+            <li>Введи слова и проверь, правильно ли ты всё запомнил.</li>
+            <li>Если готов раньше, то нажми кнопку «Готов».</li>
+          </ol>
+        </details>
+        <div class="word-action-controls">
+          <div class="controls word-mode-row">
+            <label id="word-level-wrap">
+              Сложность
+              <select id="word-level">
+                <option value="easy">Лёгкая</option>
+                <option value="medium">Средняя</option>
+                <option value="hard">Высокая</option>
+                <option value="expert">Экспертная</option>
+              </select>
+            </label>
+            <label>
+              Язык
+              <select id="word-language">
+                <option value="ru" selected>Русский</option>
+                <option value="en">Английский</option>
+              </select>
+            </label>
+          </div>
+          <label class="word-show-all-toggle" for="word-show-all">
+            <input type="checkbox" id="word-show-all" />
+            <span class="word-show-all-switch" aria-hidden="true"></span>
+            <span class="word-show-all-copy"><strong>Показать все слова сразу</strong><small>Время показа сложится для всего набора</small></span>
+          </label>
+          <details class="math-difficulty-preview word-difficulty-preview" id="word-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content word-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Кол-во слов</span>
+                  <div class="math-preview-tags math-preview-ranges" id="word-preview-count" aria-label="Количество слов"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Тип слов</span>
+                  <div class="math-preview-tags math-preview-number-type" id="word-preview-type" aria-label="Тип слов"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label" id="word-preview-duration-label">Время показа одного слова</span>
+                  <div class="math-preview-tags math-preview-ranges" id="word-preview-duration" aria-label="Время показа одного слова"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Язык</span>
+                  <div class="math-preview-tags math-preview-number-type" id="word-preview-language" aria-label="Язык слов"></div>
+                </div>
+              </div>
+              <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples word-preview-examples" id="word-preview-examples" aria-label="Примеры слов"></div></div>
+            </div>
+          </details>
+          <div class="word-start-row">
+            <button type="button" id="word-start" class="btn word-start-btn">Решать</button>
+          </div>
+        </div>
+        <div class="metrics-row" hidden>
+          <span id="word-timer" class="meta-chip">Таймер: 0.0с</span>
+          <span id="word-best-time" class="meta-chip">Рекорд: --</span>
+        </div>
+        <div class="challenge words challenge-hint" id="word-task" hidden></div>
+        <form id="word-form" class="answer-form" novalidate>
+          <textarea
+            id="word-answer"
+            rows="4"
+            placeholder="Введи слова по порядку через пробел, запятую или с новой строки"
+          ></textarea>
+          <p id="word-answer-validation" class="field-validation" aria-live="polite"></p>
+          <button class="btn" type="submit">Проверить</button>
+        </form>
+        <button type="button" id="word-ready" class="btn word-ready-btn" hidden>Готов</button>
+        <button type="button" id="word-stop" class="btn btn-stop">Закончить упражнение</button>
+        <div id="word-result" class="math-result word-result">
+          <h3>Тренировка завершена</h3>
+          <div class="math-result-card">
+            <p id="word-feedback" class="feedback" aria-live="polite"></p>
+          </div>
+          <div id="word-review" class="word-review" hidden></div>
+          <button type="button" id="word-again" class="btn math-again-btn">Ещё упражнение</button>
+        </div>
+      </section>
+
+      <section class="panel guess-word-stage-prep" id="guess-word-panel">
+        <div class="panel-head">
+          <h2>Угадай слово</h2>
+          <p>Рассмотри частично скрытое слово и введи свой вариант.</p>
+        </div>
+        <details class="exercise-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol><li>Выбери уровень сложности.</li><li>По скрытой части слова попытайся угадать, что это было за изначальное слово.</li></ol>
+        </details>
+        <div class="guess-word-controls">
+          <div class="controls guess-word-mode-row"><label>Сложность<select id="guess-word-percent"><option value="60">Лёгкая</option><option value="65" selected>Средняя</option><option value="70">Высокая</option></select></label></div>
+          <details class="math-difficulty-preview" open><summary>Что будет в упражнении</summary><div class="math-preview-content"><div class="math-preview-copy"><div class="math-preview-line"><span class="math-preview-label">Процент скрытия слова</span><div class="math-preview-tags math-preview-ranges"><span id="guess-word-preview-percent">65%</span></div></div><div class="math-preview-line"><span class="math-preview-label">Кол-во слов</span><div class="math-preview-tags math-preview-ranges"><span id="guess-word-preview-count">4</span></div></div></div><div class="math-preview-example-group"><h4>Пример что будет</h4><div id="guess-word-preview-examples" class="math-preview-examples guess-word-preview-examples" aria-label="Примеры скрытых слов"></div></div></div></details>
+          <div class="guess-word-start-row"><button type="button" id="guess-word-start" class="btn">Решать</button></div>
+        </div>
+        <div class="guess-word-task" id="guess-word-task"><p id="guess-word-progress">Слово: 1/4</p><div id="guess-word-mask" class="guess-word-mask"><span id="guess-word-value">слово</span></div></div>
+        <form id="guess-word-form" class="answer-form" novalidate><input id="guess-word-answer" type="text" autocomplete="off" placeholder="Введи слово" aria-describedby="guess-word-validation" /><p id="guess-word-validation" class="field-validation" aria-live="polite"></p><button class="btn" type="submit">Дальше</button><button type="button" id="guess-word-skip" class="btn btn-ghost">Пропустить</button></form>
+        <button type="button" id="guess-word-stop" class="btn btn-stop">Закончить упражнение</button>
+        <div id="guess-word-result" class="math-result"><h3>Тренировка завершена</h3><div class="math-result-card"><p id="guess-word-feedback" class="feedback" aria-live="polite"></p></div><div id="guess-word-review" class="word-review" hidden></div><button type="button" id="guess-word-again" class="btn math-again-btn">Ещё упражнение</button></div>
+      </section>
+
+      <section class="panel what-word-stage-prep" id="what-word-panel">
+        <div class="panel-head">
+          <h2>Что за слово?</h2>
+          <p>Угадай, что за слово, по одним лишь согласным буквам.</p>
+        </div>
+        <details class="exercise-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol><li>Выбери уровень сложности.</li><li>Постарайся угадать загаданное слово по одним лишь согласным буквам.</li><li>Если не можешь угадать слово, то нажми «Пропустить».</li></ol>
+        </details>
+        <div class="controls what-word-mode-row">
+          <label>Сложность
+            <select id="what-word-difficulty"><option value="easy" selected>Лёгкая</option><option value="medium">Средняя</option><option value="hard">Высокая</option></select>
+          </label>
+        </div>
+        <div class="what-word-controls">
+          <details class="math-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content"><div class="math-preview-copy"><div class="math-preview-line"><span class="math-preview-label">Кол-во слов</span><div class="math-preview-tags what-word-preview-tags"><span id="what-word-preview-count">3</span></div></div></div><div class="math-preview-example-group"><h4>Пример что будет</h4><div id="what-word-preview-examples" class="math-preview-examples what-word-preview-examples" aria-label="Примеры слов"></div></div></div>
+          </details>
+          <div class="what-word-start-row"><button type="button" id="what-word-start" class="btn">Решать</button></div>
+        </div>
+        <div class="what-word-task" id="what-word-task"><div id="what-word-progress" class="what-word-series-progress">Слово: 1/3</div><div id="what-word-consonants" class="challenge what-word-challenge">крндш</div></div>
+        <form id="what-word-form" class="answer-form" novalidate><input id="what-word-answer" type="text" autocomplete="off" placeholder="Введи слово" /><p id="what-word-validation" class="field-validation" aria-live="polite"></p><button id="what-word-submit" class="btn" type="submit">Дальше</button><button type="button" id="what-word-skip" class="btn btn-ghost">Пропустить</button></form>
+        <button type="button" id="what-word-stop" class="btn btn-stop">Закончить упражнение</button>
+        <div id="what-word-result" class="math-result"><h3>Тренировка завершена</h3><div class="math-result-card"><p id="what-word-feedback" class="feedback" aria-live="polite"></p></div><div id="what-word-review" class="word-review" hidden></div><button type="button" id="what-word-again" class="btn math-again-btn">Ещё упражнение</button></div>
+      </section>
+
+      <section class="panel attention-stage-prep" id="attention-panel">
+        <div class="panel-head">
+          <h2>Детали на фото</h2>
+          <p>Запомни случайное фото, опиши детали и сравни свой ответ с анализом ИИ.</p>
+        </div>
+        <details class="exercise-help attention-help" id="attention-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности.</li>
+            <li>Запомни детали случайного фото, пока оно на экране.</li>
+            <li>Опиши увиденное и сравни ответ с анализом изображения.</li>
+          </ol>
+        </details>
+        <div class="attention-action-controls">
+          <div class="controls attention-mode-row">
+            <label>
+              Сложность
+              <select id="attention-difficulty">
+                <option value="easy" selected>Лёгкая</option>
+                <option value="medium">Средняя</option>
+                <option value="hard">Высокая</option>
+              </select>
+            </label>
+          </div>
+          <details class="math-difficulty-preview attention-difficulty-preview" id="attention-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content attention-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Время показа</span>
+                  <div class="math-preview-tags math-preview-ranges"><span id="attention-preview-duration">10 сек.</span></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Что запоминать</span>
+                  <div class="math-preview-tags math-preview-number-type"><span id="attention-preview-focus">Крупные и хорошо заметные предметы.</span></div>
+                </div>
+              </div>
+            </div>
+          </details>
+          <div class="attention-start-row">
+            <button type="button" id="attention-start" class="btn">Решать</button>
+          </div>
+        </div>
+        <div class="attention-stage" id="attention-stage" hidden>
+          <img id="attention-preview" class="attention-preview" alt="Загруженная фотография для тренировки наблюдательности" hidden />
+        </div>
+        <form id="attention-form" class="answer-form">
+          <textarea
+            id="attention-answer"
+            rows="5"
+            placeholder="Опиши через запятую, пробел, в ряд или текстом, что ты заметил: предметы, цвета, людей, расположение деталей и тд"
+            disabled
+          ></textarea>
+          <button type="button" id="attention-compare" class="btn">Проверить</button>
+        </form>
+        <div id="attention-result-card" class="math-result-card">
+          <p id="attention-feedback" class="feedback"></p>
+        </div>
+        <div id="attention-compare-result" class="attention-compare" hidden></div>
+        <button type="button" id="attention-again" class="btn math-again-btn">Ещё упражнение</button>
+        <button type="button" id="attention-stop" class="btn btn-stop">Закончить упражнение</button>
+      </section>
+
+      <section class="panel schulte-stage-prep" id="schulte-panel">
+        <div class="panel-head">
+          <h2>Таблицы Шульте</h2>
+          <p>Находи элементы по порядку.</p>
+        </div>
+        <details class="exercise-help schulte-help" id="schulte-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности и какие будут элементы таблицы.</li>
+            <li>Последовательно нажимай на элементы, пока не завершишь таблицу.</li>
+          </ol>
+        </details>
+        <div class="schulte-action-controls">
+          <div class="controls schulte-mode-row">
+            <label id="schulte-difficulty-wrap">
+              Сложность
+              <select id="schulte-difficulty">
+                <option value="easy" selected>Лёгкая</option>
+                <option value="medium">Средняя</option>
+                <option value="hard">Высокая</option>
+              </select>
+            </label>
+            <label>
+              Элементы
+              <select id="schulte-symbol-mode">
+                <option value="numbers" selected>Только числа</option>
+                <option value="mixed">Числа и буквы</option>
+                <option value="letters">Только буквы</option>
+              </select>
+            </label>
+          </div>
+          <details class="math-difficulty-preview schulte-difficulty-preview" id="schulte-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Размер таблицы</span>
+                  <div class="math-preview-tags math-preview-ranges" id="schulte-preview-size"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Элементы</span>
+                  <div class="math-preview-tags math-preview-number-type" id="schulte-preview-elements"></div>
+                </div>
+              </div>
+              <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples schulte-preview-examples" id="schulte-preview-examples" aria-label="Примеры элементов таблицы"></div></div>
+            </div>
+          </details>
+          <div class="schulte-start-row">
+            <button type="button" id="schulte-start" class="btn">Решать</button>
+          </div>
+        </div>
+        <div class="metrics-row schulte-metrics" hidden>
+          <span id="schulte-timer" class="meta-chip">Таймер: 0.0с</span>
+          <span id="schulte-best-time" class="meta-chip">Рекорд: --</span>
+        </div>
+        <div id="schulte-next" class="schulte-next-task" hidden>Следующее число: --</div>
+        <div id="schulte-board-wrap" class="schulte-board-wrap" hidden>
+          <div id="schulte-board" class="schulte-board" data-size="5" role="grid" aria-label="Таблица Шульте"></div>
+        </div>
+        <button type="button" id="schulte-stop" class="btn btn-stop">Закончить упражнение</button>
+        <div id="schulte-result" class="math-result schulte-result">
+          <h3>Тренировка завершена</h3>
+          <div class="math-result-card">
+            <p id="schulte-feedback" class="feedback" aria-live="polite"></p>
+          </div>
+          <button type="button" id="schulte-again" class="btn math-again-btn">Ещё упражнение</button>
+        </div>
+      </section>
+
+        <section class="panel exam-stage-prep" id="exam-panel">
+        <div class="panel-head">
+          <h2>Экзамен</h2>
+          <p>Проверь свои навыки, решая примеры всех упражнений.</p>
+        </div>
+        <details class="exercise-help exam-help" id="exam-help" open>
+          <summary>Как проходит экзамен</summary>
+          <ol>
+            <li>Выбери уровень сложности экзамена. Следующий откроется после полного прохождения предыдущего.</li>
+            <li>
+              Пройди следующие упражнения подряд:<br />
+              — Счет в уме (4 примера)<br />
+              — Числовой ряд<br />
+              — Запоминание слов<br />
+              — Угадай слово (4 слова)<br />
+              — Что за слово? (4 слова)<br />
+              — Балда<br />
+              — Таблицы Шульте
+            </li>
+            <li>Можно пропустить задание — оно будет отмечено как невыполненное. В конце появятся итог и разбор ответов.</li>
+            <li>Рекомендуется сначала пройти задания по отдельности для лучшего понимания как они проходят.</li>
+          </ol>
+        </details>
+        <div class="exam-action-controls">
+          <div class="controls exam-mode-row">
+            <label>
+              Уровень экзамена
+              <select id="exam-difficulty">
+                <option value="easy" selected>Лёгкий</option>
+                <option value="medium">Средний</option>
+                <option value="hard">Высокий</option>
+                <option value="expert">Эксперт</option>
+              </select>
+            </label>
+          </div>
+          <div class="metrics-row exam-level-status" id="exam-level-status" aria-live="polite"></div>
+          <div class="exam-start-row">
+            <button type="button" id="exam-start" class="btn">Начать экзамен</button>
+          </div>
+        </div>
+        <div id="exam-current-exercise" class="exam-current-exercise" aria-live="polite"></div>
+        <label class="word-show-all-toggle exam-word-show-all-toggle" id="exam-word-show-all-wrap" for="exam-word-show-all" hidden>
+          <input type="checkbox" id="exam-word-show-all" />
+          <span class="word-show-all-switch" aria-hidden="true"></span>
+          <span class="word-show-all-copy"><strong>Показать все слова сразу</strong><small>Для этого задания</small></span>
+        </label>
+        <div id="exam-progress" class="series-progress exam-series-progress">Упражнение №0/7</div>
+        <div class="challenge challenge-hint exam-task" id="exam-task">Нажми «Начать экзамен»</div>
+        <form id="exam-form" class="answer-form">
+          <input
+            id="exam-answer"
+            type="text"
+            inputmode="numeric"
+            placeholder="Ответ появится после старта"
+            autocomplete="off"
+            required
+            disabled
+          />
+          <textarea
+            id="exam-words-answer"
+            rows="4"
+            placeholder="Введи слова по порядку через пробел, запятую или с новой строки"
+            autocomplete="off"
+            required
+            disabled
+            hidden
+          ></textarea>
+          <div class="exam-actions">
+            <button id="exam-submit" class="btn" type="submit">Дальше</button>
+            <button id="exam-skip-round" class="btn btn-ghost" type="button" hidden>Пропустить</button>
+            <button id="exam-skip" class="btn btn-ghost exam-skip-exercise" type="button">Пропустить упражнение</button>
+          </div>
+        </form>
+        <p id="exam-feedback" class="feedback"></p>
+        <div id="exam-summary" class="challenge challenge-hint exam-summary" hidden></div>
+        <div id="exam-result-metrics" class="metrics-row" hidden>
+          <span id="exam-timer" class="meta-chip">Таймер: 0.0с</span>
+          <span id="exam-best-time" class="meta-chip">Рекорд: --</span>
+        </div>
+        <div id="exam-review" class="num-review" hidden></div>
+        <button type="button" id="exam-stop" class="btn btn-stop">Закончить экзамен</button>
+      </section>
+
+      <section class="panel assessment-stage-prep" id="assessment-panel">
+        <div class="panel-head">
+          <h2 id="assessment-title">Оценка навыков</h2>
+          <p id="assessment-description">Пройди три упражнения на память, внимание и мышление.</p>
+        </div>
+        <div id="assessment-current-exercise" class="assessment-current-exercise" aria-live="polite"></div>
+        <div id="assessment-tutorial" class="assessment-tutorial" hidden>
+          <h3>Как проходит упражнение</h3>
+          <ol id="assessment-tutorial-steps"></ol>
+          <button type="button" id="assessment-tutorial-start" class="btn">Начать упражнение</button>
+        </div>
+        <div id="assessment-progress" class="series-progress assessment-series-progress">Упражнение №0/3</div>
+        <div class="challenge challenge-hint assessment-task" id="assessment-task">Нажми «Начать оценку»</div>
+        <form id="assessment-form" class="answer-form">
+          <input id="assessment-answer" type="text" inputmode="numeric" placeholder="Ответ появится после старта" autocomplete="off" required disabled />
+          <textarea id="assessment-words-answer" rows="4" placeholder="Введи слова" autocomplete="off" required disabled hidden></textarea>
+          <div class="assessment-actions">
+            <button id="assessment-submit" class="btn" type="submit">Дальше</button>
+            <button id="assessment-skip-round" class="btn btn-ghost" type="button" hidden>Пропустить</button>
+          </div>
+        </form>
+        <p id="assessment-feedback" class="feedback"></p>
+        <div id="assessment-summary" class="challenge challenge-hint assessment-summary" hidden></div>
+        <button type="button" id="assessment-stop" class="btn btn-stop">Закончить оценку</button>
+      </section>
+
+      <section class="panel" id="balda-panel">
+        <div class="panel-head">
+          <h2>Балда</h2>
+          <p>Меняй ровно одну букву в каждом следующем слове и доберись до финального слова.</p>
+        </div>
+        <details class="exercise-help balda-help" id="balda-help" open>
+          <summary>Как проходит упражнение</summary>
+          <ol>
+            <li>Выбери уровень сложности.</li>
+            <li>В каждом шаге меняй одну букву и вводи новое слово, пока не дойдешь до финального.</li>
+          </ol>
+        </details>
+        <div class="balda-action-controls">
+          <div class="controls balda-mode-row">
+            <label id="balda-difficulty-wrap">
+              Сложность
+              <select id="balda-difficulty">
+                <option value="easy" selected>Лёгкая</option>
+                <option value="medium">Средняя</option>
+                <option value="hard">Высокая</option>
+              </select>
+            </label>
+          </div>
+          <details class="math-difficulty-preview balda-difficulty-preview" id="balda-difficulty-preview" open>
+            <summary>Что будет в упражнении</summary>
+            <div class="math-preview-content" aria-live="polite">
+              <div class="math-preview-copy">
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Длина слова</span>
+                  <div class="math-preview-tags math-preview-ranges" id="balda-preview-length"></div>
+                </div>
+                <div class="math-preview-line">
+                  <span class="math-preview-label">Шагов в цепочке</span>
+                  <div class="math-preview-tags math-preview-number-type" id="balda-preview-steps"></div>
+                </div>
+              </div>
+              <div class="math-preview-example-group"><h4>Пример что будет</h4><div class="math-preview-examples balda-preview-examples" id="balda-preview-examples" aria-label="Пример цепочки слов"></div></div>
+            </div>
+          </details>
+          <div class="balda-start-row">
+            <button type="button" id="balda-start" class="btn">Решать</button>
+          </div>
+        </div>
+        <form id="balda-form" class="balda-form" hidden novalidate>
+          <div id="balda-start-word" class="challenge challenge-hint balda-start-word">Начальное слово — маска</div>
+          <div id="balda-ladder" class="balda-ladder"></div>
+          <p id="balda-validation" class="field-validation" aria-live="polite"></p>
+          <div class="balda-form-actions"><button id="balda-check" class="btn" type="submit">Проверить</button><button id="balda-skip" class="btn btn-ghost" type="button">Пропустить</button></div>
+        </form>
+        <p id="balda-feedback" class="feedback"></p>
+        <button type="button" id="balda-stop" class="btn btn-stop" disabled>Закончить упражнение</button>
+        <div id="balda-result" class="math-result balda-result">
+          <h3>Тренировка завершена</h3>
+          <div class="math-result-card">
+            <p id="balda-result-feedback" class="feedback" aria-live="polite"></p>
+          </div>
+          <div id="balda-review" class="word-review" hidden></div>
+          <button type="button" id="balda-again" class="btn math-again-btn">Ещё упражнение</button>
+        </div>
+      </section>
+
+      <section class="panel" id="progress-panel">
+        <div class="panel-head progress-head">
+          <div>
+            <h2>Мой прогресс</h2>
+            <p>Личная статистика, пройденных упражнений.</p>
+          </div>
+        </div>
+        <label class="progress-filter">
+          <select id="progress-mode">
+            <option value="all" selected>Все упражнения</option>
+            <option value="math">Счет в уме</option>
+            <option value="numbers">Числовой ряд</option>
+            <option value="words">Запоминание слов</option>
+            <option value="guess-word">Угадай слово</option>
+            <option value="what-word">Что за слово?</option>
+            <option value="balda">Балда</option>
+            <option value="attention">Детали на фото</option>
+            <option value="schulte">Таблицы Шульте</option>
+          </select>
+        </label>
+        <div class="progress-dashboard">
+          <section class="progress-hero-card">
+            <div>
+              <div id="progress-main-value" class="progress-main-value">0%</div>
+              <p id="progress-main-label" class="progress-main-label">общая точность</p>
+              <p id="progress-summary-note" class="progress-summary-note">Пока нет завершённых раундов</p>
+            </div>
+          </section>
+
+          <section class="progress-detail-card">
+            <div class="progress-bar-head">
+              <span id="progress-bar-label">Верные ответы</span>
+              <strong id="progress-bar-value">0 из 0</strong>
+            </div>
+            <div class="progress-bar" aria-hidden="true">
+              <span id="progress-bar-fill"></span>
+            </div>
+            <div class="progress-metrics" id="progress-metrics"></div>
+          </section>
+        </div>
+
+        <section class="progress-records-panel" id="progress-records-panel" hidden>
+          <h3 class="progress-records-title">Лучшее время</h3>
+          <div class="progress-records" id="progress-records"></div>
+        </section>
+
+        <div class="exercise-compare" id="exercise-compare">
+          <h3 class="exercise-compare-title">Точность по упражнениям</h3>
+        </div>
+
+        <div class="recent-panel">
+          <div class="recent-head">
+            <h3 class="recent-title">Последние попытки</h3>
+            <span id="recent-count" class="recent-count">0</span>
+          </div>
+          <ul id="recent-list" class="recent-list"></ul>
+        </div>
+        <div class="progress-reset"><button type="button" id="reset-progress" class="btn btn-ghost">Сбросить прогресс</button></div>
+      </section>
+
+      <section class="panel" id="leaderboard-panel">
+        <div class="panel-head"><h2>Таблица лидеров</h2><p>Лучшее время участников по выбранному упражнению и сложности.</p></div>
+        <div class="leaderboard-filters"><label>Упражнение<select id="leaderboard-exercise"><option value="all">Все упражнения</option><option value="math">Счёт в уме</option><option value="numbers">Числовой ряд</option><option value="words">Запоминание слов</option><option value="guess-word">Угадай слово</option><option value="what-word">Что за слово?</option><option value="balda">Балда</option><option value="attention">Детали на фото</option><option value="schulte">Таблицы Шульте</option></select></label><label>Сложность<select id="leaderboard-difficulty"><option value="all">Любая</option><option value="easy">Лёгкая</option><option value="medium">Средняя</option><option value="hard">Высокая</option><option value="expert">Экспертная</option><option value="unknown">Не указана</option></select></label></div>
+        <div class="leaderboard-card">
+          <p id="leaderboard-status" class="feedback">Загружаю рейтинг…</p>
+          <div class="leaderboard-table-wrap">
+            <table class="leaderboard-table" aria-label="Лучшие результаты участников">
+              <thead><tr><th scope="col">Место</th><th scope="col">Участник</th><th scope="col">Лучшее время</th></tr></thead>
+              <tbody id="leaderboard-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="auth-dialog progress-reset-dialog" id="progress-reset-dialog" aria-labelledby="progress-reset-title">
+      <section class="auth-card progress-reset-card">
+        <div class="auth-card-head">
+          <div>
+            <h2 id="progress-reset-title">Сбросить прогресс?</h2>
+            <p id="progress-reset-message">Это действие удалит сохраненную статистику.</p>
+          </div>
+          <button type="button" class="auth-close" id="progress-reset-close" aria-label="Закрыть">×</button>
+        </div>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-ghost" id="progress-reset-cancel">Отмена</button>
+          <button type="button" class="btn" id="progress-reset-confirm">Сбросить</button>
+        </div>
+      </section>
+    </dialog>
+
+    <template id="memory-card-template">
+      <article class="memory-card-item">
+        <img class="memory-card-image" alt="Изображение карточки" />
+        <div class="memory-card-content">
+          <div class="memory-card-number"></div>
+          <ul class="memory-card-texts"></ul>
+          <button type="button" class="btn btn-ghost memory-edit-btn">Редактировать</button>
+        </div>
+      </article>
+    </template>
+
+    <template id="memory-answer-template">
+      <article class="memory-answer-card">
+        <img class="memory-answer-image" alt="Ассоциация" />
+        <div class="memory-answer-body">
+          <strong class="memory-answer-number"></strong>
+          <ul class="memory-answer-texts"></ul>
+        </div>
+      </article>
+    </template>
+
+    <dialog class="auth-dialog" id="auth-dialog">
+      <form class="auth-card" id="auth-form" novalidate>
+        <div class="auth-card-head">
+          <div>
+            <h2 id="auth-title">Вход</h2>
+          </div>
+          <button type="button" class="auth-close" id="auth-close" aria-label="Закрыть">×</button>
+        </div>
+        <label class="auth-name-field" id="auth-name-field" hidden>
+          Имя
+          <input id="auth-name" type="text" autocomplete="name" />
+        </label>
+        <label>
+          Ваш e-mail
+          <input id="auth-email" type="email" autocomplete="email" />
+        </label>
+        <label>
+          Пароль
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" aria-describedby="auth-password-hint" />
+          <small class="auth-password-hint" id="auth-password-hint" hidden>Минимум 6 символов: хотя бы одна буква, одна цифра и один спецсимвол.</small>
+        </label>
+        <p class="auth-message" id="auth-message" aria-live="polite"></p>
+        <div class="auth-actions">
+          <button type="submit" class="btn auth-submit" id="auth-submit">Войти</button>
+        </div>
+        <button type="button" class="auth-switch" id="auth-switch">Нет аккаунта? Зарегистрироваться</button>
+        <button type="button" class="btn btn-ghost auth-admin" id="auth-cognitive-profile" hidden>Когнитивный профиль</button>
+        <button type="button" class="btn btn-ghost auth-admin" id="auth-admin" hidden>Панель администратора</button>
+        <button type="button" class="auth-signout btn btn-ghost" id="auth-signout" hidden>Выйти из аккаунта</button>
+      </form>
+    </dialog>
+
+    <dialog class="auth-dialog cognitive-profile-dialog" id="cognitive-profile-dialog" aria-labelledby="cognitive-profile-title">
+      <section class="auth-card cognitive-profile-card">
+        <div class="auth-card-head">
+          <div>
+            <h2 id="cognitive-profile-title">Когнитивный профиль</h2>
+            <p>Точность и выполнение плана по результатам твоих упражнений.</p>
+          </div>
+          <button type="button" class="auth-close" id="cognitive-profile-close" aria-label="Закрыть">×</button>
+        </div>
+        <section class="cognitive-plan-summary" aria-labelledby="cognitive-plan-title">
+          <div class="cognitive-plan-heading"><strong id="cognitive-plan-title">План тренировок</strong><span id="cognitive-plan-value">0 из 3</span></div>
+          <div class="cognitive-progress-track" id="cognitive-plan-progress" role="progressbar" aria-label="Выполнение плана тренировок" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="cognitive-plan-fill"></span></div>
+          <p id="cognitive-plan-caption">Выполнение плана на сегодня</p>
+        </section>
+        <div class="cognitive-skill-list" id="cognitive-skill-list"></div>
+        <p class="cognitive-profile-note">Шкалы показывают точность в упражнениях и выполнение плана. Это не оценка интеллекта или здоровья.</p>
+      </section>
+    </dialog>
+
+    <dialog class="auth-dialog admin-dialog" id="admin-dialog">
+      <section class="auth-card admin-card">
+        <div class="auth-card-head">
+          <div>
+            <h2>Пользователи</h2>
+          </div>
+          <button type="button" class="auth-close" id="admin-close" aria-label="Закрыть">×</button>
+        </div>
+        <p class="auth-message" id="admin-message" aria-live="polite"></p>
+        <div class="admin-users" id="admin-users"></div>
+      </section>
+    </dialog>
+
+    <dialog class="auth-dialog progress-reset-dialog" id="admin-delete-dialog">
+      <section class="auth-card progress-reset-card">
+        <div class="auth-card-head">
+          <div>
+            <h2>Удалить пользователя?</h2>
+            <p id="admin-delete-description"></p>
+          </div>
+          <button type="button" class="auth-close" id="admin-delete-close" aria-label="Закрыть">×</button>
+        </div>
+        <p class="auth-message" id="admin-delete-message" aria-live="polite"></p>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-ghost" id="admin-delete-cancel">Отмена</button>
+          <button type="button" class="btn" id="admin-delete-confirm">Удалить</button>
+        </div>
+      </section>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
+    <script src="auth.js?v=20261209-cognitive-profile"></script>
+    <script src="app.js?v=20261211-math-review-natural-wrap"></script>
+  </body>
+</html>
