@@ -915,11 +915,7 @@ function updateMathReviewRowWrapping() {
     const textWidth = context.measureText(answer.textContent).width;
     const horizontalSpace = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
       .reduce((total, property) => total + (Number.parseFloat(answerStyle[property]) || 0), 0);
-    const groupStyle = getComputedStyle(columnGroup);
-    const gap = Number.parseFloat(groupStyle.columnGap) || 0;
-    const columnWidth = (columnGroup.clientWidth - gap) / 2;
-
-    row.classList.toggle("math-review-long", textWidth + horizontalSpace > columnWidth + 1);
+    row.classList.toggle("math-review-long", textWidth + horizontalSpace > columnGroup.clientWidth + 1);
   });
 }
 
