@@ -897,7 +897,10 @@ function finishMathSeries(endedEarly = false) {
 let mathReviewResizeObserver = null;
 
 function updateMathReviewPillWidths() {
-  mathReviewEl.querySelectorAll(".math-review-row").forEach((row) => {
+  const rows = [...mathReviewEl.querySelectorAll(".math-review-row")];
+  let sharedPillWidth = 0;
+
+  rows.forEach((row) => {
     const answer = row.querySelector(".word-chip.expected");
     const labels = [...row.querySelectorAll(".word-review-label")];
     if (!answer || labels.length !== 2) return;
@@ -921,12 +924,13 @@ function updateMathReviewPillWidths() {
       probe.remove();
       return width;
     };
-    const pillWidth = Math.ceil(Math.max(
+    sharedPillWidth = Math.max(sharedPillWidth, Math.ceil(Math.max(
       measureNaturalWidth(answer),
       ...labels.map((label) => measureNaturalWidth(label, true)),
-    ));
-    row.style.setProperty("--math-review-pill-width", `${pillWidth}px`);
+    )));
   });
+
+  rows.forEach((row) => row.style.setProperty("--math-review-pill-width", `${sharedPillWidth}px`));
 }
 
 function renderMathReview() {
