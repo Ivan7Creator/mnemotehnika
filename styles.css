@@ -4632,22 +4632,16 @@ textarea[aria-invalid="true"] {
     gap: 0.4rem;
   }
 
-  /* Длинный пример не ломает овальный блок с ответом: он уходит на следующую строку. */
-  .word-review-row.math-review-long .word-review-columns {
-    grid-template-columns: 1fr;
-    gap: 0.45rem;
+  .math-review-row .word-review-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
 
-  .word-review-row.math-review-long .word-review-col:first-child {
-    order: 1;
-  }
-
-  .word-review-row.math-review-long .word-review-col:last-child {
-    order: 2;
-  }
-
-  .word-review-row.math-review-long .word-review-index {
-    align-self: start;
+  .math-review-row .word-review-col {
+    flex: 0 0 max-content;
+    width: max-content;
+    max-width: 100%;
   }
 
   .word-review {
