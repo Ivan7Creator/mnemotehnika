@@ -16,6 +16,7 @@ const authSwitch = document.getElementById("auth-switch");
 const authSignout = document.getElementById("auth-signout");
 const authClose = document.getElementById("auth-close");
 const authAdmin = document.getElementById("auth-admin");
+const authCognitiveProfile = document.getElementById("auth-cognitive-profile");
 const adminDialog = document.getElementById("admin-dialog");
 const adminClose = document.getElementById("admin-close");
 const adminMessage = document.getElementById("admin-message");
@@ -40,6 +41,10 @@ accountButton.addEventListener("click", () => {
   authDialog.showModal();
 });
 authClose.addEventListener("click", () => authDialog.close());
+authCognitiveProfile.addEventListener("click", () => {
+  authDialog.close();
+  window.dispatchEvent(new CustomEvent("mnemonic-open-cognitive-profile"));
+});
 adminClose.addEventListener("click", () => adminDialog.close());
 document.getElementById("admin-delete-close").addEventListener("click", () => adminDeleteDialog.close());
 document.getElementById("admin-delete-cancel").addEventListener("click", () => adminDeleteDialog.close());
@@ -159,6 +164,7 @@ function renderAuthState() {
     authSubmit.hidden = true;
     authSwitch.hidden = true;
     authAdmin.hidden = currentRole !== "admin";
+    authCognitiveProfile.hidden = false;
     authSignout.hidden = false;
     return;
   }
@@ -178,6 +184,7 @@ function renderAuthState() {
     : "Нет аккаунта? Зарегистрироваться";
   authSwitch.hidden = false;
   authAdmin.hidden = true;
+  authCognitiveProfile.hidden = true;
   authSignout.hidden = true;
 }
 

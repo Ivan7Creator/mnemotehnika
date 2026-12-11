@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261209-assessment-result-card-style" />
+    <link rel="stylesheet" href="styles.css?v=20261209-cognitive-profile" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -1132,9 +1132,29 @@
           <button type="submit" class="btn auth-submit" id="auth-submit">Войти</button>
         </div>
         <button type="button" class="auth-switch" id="auth-switch">Нет аккаунта? Зарегистрироваться</button>
+        <button type="button" class="btn btn-ghost auth-admin" id="auth-cognitive-profile" hidden>Когнитивный профиль</button>
         <button type="button" class="btn btn-ghost auth-admin" id="auth-admin" hidden>Панель администратора</button>
         <button type="button" class="auth-signout btn btn-ghost" id="auth-signout" hidden>Выйти из аккаунта</button>
       </form>
+    </dialog>
+
+    <dialog class="auth-dialog cognitive-profile-dialog" id="cognitive-profile-dialog" aria-labelledby="cognitive-profile-title">
+      <section class="auth-card cognitive-profile-card">
+        <div class="auth-card-head">
+          <div>
+            <h2 id="cognitive-profile-title">Когнитивный профиль</h2>
+            <p>Точность и выполнение плана по результатам твоих упражнений.</p>
+          </div>
+          <button type="button" class="auth-close" id="cognitive-profile-close" aria-label="Закрыть">×</button>
+        </div>
+        <section class="cognitive-plan-summary" aria-labelledby="cognitive-plan-title">
+          <div class="cognitive-plan-heading"><strong id="cognitive-plan-title">План тренировок</strong><span id="cognitive-plan-value">0 из 3</span></div>
+          <div class="cognitive-progress-track" id="cognitive-plan-progress" role="progressbar" aria-label="Выполнение плана тренировок" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="cognitive-plan-fill"></span></div>
+          <p id="cognitive-plan-caption">Выполнение плана на сегодня</p>
+        </section>
+        <div class="cognitive-skill-list" id="cognitive-skill-list"></div>
+        <p class="cognitive-profile-note">Шкалы показывают точность в упражнениях и выполнение плана. Это не оценка интеллекта или здоровья.</p>
+      </section>
     </dialog>
 
     <dialog class="auth-dialog admin-dialog" id="admin-dialog">
@@ -1168,7 +1188,7 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-    <script src="auth.js"></script>
-    <script src="app.js?v=20261209-math-review-fit-by-row"></script>
+    <script src="auth.js?v=20261209-cognitive-profile"></script>
+    <script src="app.js?v=20261209-cognitive-profile"></script>
   </body>
 </html>

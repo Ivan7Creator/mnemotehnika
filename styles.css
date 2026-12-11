@@ -1088,6 +1088,113 @@ body {
   min-width: 150px;
 }
 
+.cognitive-profile-dialog {
+  width: min(680px, calc(100vw - 2rem));
+  max-height: min(90vh, 820px);
+  overflow-y: auto;
+  background: linear-gradient(135deg, #fff8e8 0%, #fffdfa 55%, #eef7f2 100%);
+}
+
+.cognitive-profile-card {
+  gap: 1rem;
+  padding: clamp(1.1rem, 4vw, 1.7rem);
+}
+
+.cognitive-profile-card .auth-card-head p {
+  margin-top: 0.35rem;
+  color: rgba(32, 26, 23, 0.66);
+  line-height: 1.45;
+}
+
+.cognitive-plan-summary,
+.cognitive-skill-card {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.cognitive-plan-summary {
+  background: linear-gradient(135deg, rgba(248, 227, 193, 0.5), rgba(255, 255, 255, 0.8));
+}
+
+.cognitive-plan-heading,
+.cognitive-skill-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.cognitive-plan-heading strong,
+.cognitive-skill-heading strong {
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+
+.cognitive-progress-track {
+  height: 12px;
+  margin-top: 0.65rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(32, 26, 23, 0.1);
+}
+
+.cognitive-progress-track > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d36e4e 0%, #e7ab57 48%, #5f9e82 100%);
+  transition: width 0.25s ease;
+}
+
+.cognitive-plan-summary > p,
+.cognitive-skill-heading p,
+.cognitive-skill-foot,
+.cognitive-profile-note {
+  margin: 0;
+  color: rgba(32, 26, 23, 0.64);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.cognitive-plan-summary > p {
+  margin-top: 0.5rem;
+}
+
+.cognitive-skill-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.cognitive-skill-heading h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.cognitive-skill-heading p {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.cognitive-skill-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.8rem;
+  margin-top: 0.55rem;
+}
+
+.cognitive-plan-status.is-complete {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.cognitive-profile-note {
+  font-size: 0.82rem;
+}
+
 .admin-dialog {
   width: min(760px, calc(100vw - 2rem));
 }

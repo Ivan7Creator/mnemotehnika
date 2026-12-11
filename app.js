@@ -409,6 +409,7 @@ function markTrainingPlanTaskComplete(mode, passed) {
   task.passed = Boolean(passed);
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
+  renderCognitiveProfile();
 }
 
 function resetDailyTrainingPlanProgress() {
@@ -422,9 +423,64 @@ function resetDailyTrainingPlanProgress() {
   });
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
+  renderCognitiveProfile();
 }
 
 renderDailyTrainingPlan();
+
+const cognitiveProfileDialog = document.getElementById("cognitive-profile-dialog");
+const cognitiveSkillListEl = document.getElementById("cognitive-skill-list");
+const cognitivePlanValueEl = document.getElementById("cognitive-plan-value");
+const cognitivePlanProgressEl = document.getElementById("cognitive-plan-progress");
+const cognitivePlanFillEl = document.getElementById("cognitive-plan-fill");
+const cognitivePlanCaptionEl = document.getElementById("cognitive-plan-caption");
+const cognitiveSkills = [
+  { title: "Память", modes: ["numbers", "words", "memory"], exercise: "Числовой ряд · Запоминание слов", planMode: "numbers" },
+  { title: "Внимание", modes: ["guess-word", "attention", "schulte"], exercise: "Угадай слово · Детали на фото · Таблицы Шульте", planMode: "guess-word" },
+  { title: "Мышление", modes: ["math", "balda", "what-word"], exercise: "Счёт в уме · Балда · Что за слово?", planMode: "math" },
+];
+
+window.addEventListener("mnemonic-open-cognitive-profile", () => {
+  renderCognitiveProfile();
+  cognitiveProfileDialog.showModal();
+});
+window.addEventListener("mnemonic-auth-changed", (event) => {
+  if (!event.detail?.user && cognitiveProfileDialog.open) cognitiveProfileDialog.close();
+});
+document.getElementById("cognitive-profile-close").addEventListener("click", () => cognitiveProfileDialog.close());
+
+function renderCognitiveProfile() {
+  if (!cognitiveSkillListEl) return;
+  const tasks = dailyTrainingPlan?.tasks || [];
+  const completedCount = tasks.filter((task) => task.done).length;
+  const planPercent = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
+  cognitivePlanValueEl.textContent = `${completedCount} из ${tasks.length}`;
+  cognitivePlanFillEl.style.width = `${planPercent}%`;
+  cognitivePlanProgressEl.setAttribute("aria-valuenow", String(planPercent));
+  cognitivePlanCaptionEl.textContent = tasks.length && completedCount === tasks.length
+    ? "Все упражнения плана на сегодня выполнены."
+    : `Выполнено ${planPercent}% плана на сегодня.`;
+
+  cognitiveSkillListEl.innerHTML = cognitiveSkills.map((skill) => {
+    const totals = skill.modes.reduce((sum, mode) => ({
+      attempts: sum.attempts + (state.progress[mode]?.attempts || 0),
+      correct: sum.correct + (state.progress[mode]?.correct || 0),
+    }), { attempts: 0, correct: 0 });
+    const accuracy = totals.attempts ? Math.round((totals.correct / totals.attempts) * 100) : 0;
+    const planTask = tasks.find((task) => task.progressMode === skill.planMode);
+    const planStatus = planTask?.done ? "План на сегодня выполнен" : "Задание плана ожидает выполнения";
+    const stats = totals.attempts
+      ? `Верно ${totals.correct} из ${totals.attempts} · попыток ${totals.attempts}`
+      : "Пока нет завершённых попыток";
+    const accuracyLabel = totals.attempts ? `${accuracy}%` : "Нет данных";
+    return `<article class="cognitive-skill-card">
+      <div class="cognitive-skill-heading"><div><h3>${skill.title}</h3><p>${skill.exercise}</p></div><strong>${accuracyLabel}</strong></div>
+      <div class="cognitive-progress-track" role="progressbar" aria-label="Точность навыка ${skill.title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${accuracy}"><span style="width:${accuracy}%"></span></div>
+      <div class="cognitive-skill-foot"><span>${stats}</span><span class="cognitive-plan-status${planTask?.done ? " is-complete" : ""}">${planStatus}</span></div>
+    </article>`;
+  }).join("");
+}
+
 const panels = {
   math: document.getElementById("math-panel"),
   "number-series": document.getElementById("number-series-panel"),
@@ -5511,6 +5567,7 @@ function applyModeResult(mode, success, extra = {}) {
   updateWordBestTime();
   updateSchulteBestTime();
   renderProgress();
+  renderCognitiveProfile();
   saveRemoteAttempt(mode, success, extra);
 }
 
@@ -5697,6 +5754,7 @@ async function syncProgressForUser(user) {
   state.progress = remoteProgress;
   persist();
   refreshProgressUi();
+  renderCognitiveProfile();
 }
 
 function refreshProgressUi() {
@@ -5705,6 +5763,7 @@ function refreshProgressUi() {
   updateWordBestTime();
   updateSchulteBestTime();
   renderProgress();
+  renderCognitiveProfile();
 }
 
 async function loadLeaderboard() {
