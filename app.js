@@ -1,4 +1,5 @@
 const STORAGE_KEY = "mnemonic_lab_progress_v1";
+const PENDING_ATTEMPTS_KEY = "mnemonic_lab_pending_attempts_v1";
 const MEMORY_CARDS_KEY = "mnemonic_lab_memory_cards_v1";
 const LEGACY_MEMORY_PROFILES_KEY = "memory-number-cards-by-login";
 const LEGACY_MEMORY_CARDS_KEY = "memory-number-cards";
@@ -894,13 +895,60 @@ function finishMathSeries(endedEarly = false) {
   updateTrainingPlanResultAction("math", mathAgainBtn);
 }
 
+let mathReviewResizeObserver = null;
+
+function updateMathReviewLayout() {
+  const rows = [...mathReviewEl.querySelectorAll(".math-review-row")];
+  rows.forEach((row) => row.classList.remove("word-review-long"));
+
+  const measureNaturalWidth = (element, display) => {
+    const probe = element.cloneNode(true);
+    Object.assign(probe.style, {
+      position: "fixed",
+      left: "-10000px",
+      top: "0",
+      visibility: "hidden",
+      display,
+      width: "max-content",
+      maxWidth: "none",
+      minWidth: "0",
+      overflow: "visible",
+      textOverflow: "clip",
+      whiteSpace: "nowrap",
+      overflowWrap: "normal",
+      wordBreak: "normal",
+    });
+    document.body.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  };
+
+  rows.forEach((row) => {
+    const columns = row.querySelector(".word-review-columns");
+    const expected = row.querySelector(".word-chip.expected");
+    const actual = row.querySelector(".word-chip.actual");
+    const labels = [...row.querySelectorAll(".word-review-label")];
+    if (!columns || !expected || !actual || labels.length !== 2) return;
+
+    const gap = Number.parseFloat(getComputedStyle(columns).columnGap) || 0;
+    const columnWidth = Math.max(0, (columns.getBoundingClientRect().width - gap) / 2);
+    const contentWidth = Math.max(
+      measureNaturalWidth(expected, "inline-flex"),
+      measureNaturalWidth(actual, "inline-flex"),
+      ...labels.map((label) => measureNaturalWidth(label, "inline-block")),
+    );
+    row.classList.toggle("word-review-long", contentWidth > columnWidth + 1);
+  });
+}
+
 function renderMathReview() {
   mathReviewEl.innerHTML = `
     <div class="word-review-head"><strong>Разбор упражнения</strong></div>
     <div class="word-review-grid">${state.math.reviewRows.map((row) => {
       const expectedAnswer = `${row.expression} = ${row.expected}`;
       return `
-      <div class="word-review-row ${row.correct ? "is-ok" : "is-bad"}${isLongReviewWord(expectedAnswer, row.actual) ? " word-review-long" : ""}">
+      <div class="word-review-row math-review-row ${row.correct ? "is-ok" : "is-bad"}">
         <div class="word-review-index">${row.index}</div>
         <div class="word-review-columns">
           <div class="word-review-col">
@@ -915,6 +963,12 @@ function renderMathReview() {
       </div>`;
     }).join("")}</div>`;
   mathReviewEl.hidden = false;
+  if (!mathReviewResizeObserver && "ResizeObserver" in window) {
+    mathReviewResizeObserver = new ResizeObserver(updateMathReviewLayout);
+    mathReviewResizeObserver.observe(mathReviewEl);
+  }
+  requestAnimationFrame(updateMathReviewLayout);
+  document.fonts?.ready.then(updateMathReviewLayout);
 }
 
 function startMathTimer() {
@@ -5637,15 +5691,94 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
 async function saveRemoteAttempt(mode, success, score) {
   const auth = window.mnemonicAuth;
   const user = auth?.getUser();
-  if (!user) return;
-
-  const { error } = await auth.client.from("attempts").insert({
-    user_id: user.id,
+  const attempt = {
+    id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    userId: user?.id || null,
     exercise: mode,
     success,
     score: { ...(score && typeof score === "object" ? score : {}), difficulty: score?.difficulty || getExerciseDifficulty(mode) },
-  });
-  if (error) console.error("Не удалось сохранить попытку:", error.message);
+    createdAt: new Date().toISOString(),
+  };
+  const queue = loadPendingAttempts(attempt.userId);
+  queue.push(attempt);
+  storePendingAttempts(attempt.userId, queue);
+  if (user) await flushPendingAttempts(user, auth.client);
+}
+
+function pendingAttemptsStorageKey(userId = null) {
+  return userId ? `${PENDING_ATTEMPTS_KEY}_${userId}` : PENDING_ATTEMPTS_KEY;
+}
+
+function loadPendingAttempts(userId = null) {
+  try {
+    const pending = JSON.parse(localStorage.getItem(pendingAttemptsStorageKey(userId)) || "[]");
+    return Array.isArray(pending) ? pending : [];
+  } catch {
+    return [];
+  }
+}
+
+function storePendingAttempts(userId, attempts) {
+  const key = pendingAttemptsStorageKey(userId);
+  if (attempts.length) localStorage.setItem(key, JSON.stringify(attempts));
+  else localStorage.removeItem(key);
+}
+
+const pendingAttemptFlushes = new Map();
+
+function flushPendingAttempts(user, client) {
+  if (!user) return Promise.resolve();
+  if (pendingAttemptFlushes.has(user.id)) return pendingAttemptFlushes.get(user.id);
+
+  const flush = (async () => {
+    const queued = [
+      ...loadPendingAttempts(user.id),
+      ...loadPendingAttempts(null).map((attempt) => ({ ...attempt, userId: user.id })),
+    ];
+    if (!queued.length) return;
+
+    const pendingIds = new Set(queued.map((attempt) => attempt.id));
+    storePendingAttempts(user.id, queued);
+    storePendingAttempts(null, []);
+
+    for (const attempt of queued) {
+      const { data: existing, error: lookupError } = await client
+        .from("attempts")
+        .select("score")
+        .eq("user_id", user.id)
+        .eq("exercise", attempt.exercise)
+        .contains("score", { clientAttemptId: attempt.id })
+        .maybeSingle();
+
+      if (lookupError) {
+        console.error("Не удалось проверить сохранение попытки:", lookupError.message);
+        continue;
+      }
+      if (existing) {
+        pendingIds.delete(attempt.id);
+        continue;
+      }
+
+      const { error } = await client.from("attempts").insert({
+        user_id: user.id,
+        exercise: attempt.exercise,
+        success: attempt.success,
+        score: { ...attempt.score, clientAttemptId: attempt.id },
+        created_at: attempt.createdAt,
+      });
+      if (error) console.error("Не удалось сохранить попытку:", error.message);
+      else pendingIds.delete(attempt.id);
+    }
+
+    const newlyQueued = loadPendingAttempts(user.id).filter((attempt) => !queued.some((processed) => processed.id === attempt.id));
+    storePendingAttempts(user.id, [
+      ...queued.filter((attempt) => pendingIds.has(attempt.id)),
+      ...newlyQueued,
+    ]);
+  })().finally(() => pendingAttemptFlushes.delete(user.id));
+
+  pendingAttemptFlushes.set(user.id, flush);
+  return flush;
 }
 
 function getExerciseDifficulty(mode) {
@@ -5677,6 +5810,7 @@ async function syncProgressForUser(user) {
   }
 
   const auth = window.mnemonicAuth;
+  await flushPendingAttempts(user, auth.client);
   const migrationKey = `mnemonic_lab_migrated_${user.id}`;
   let { data: rows, error } = await auth.client
     .from("attempts")
@@ -5715,6 +5849,15 @@ async function syncProgressForUser(user) {
       return;
     }
     addResultToProgress(remoteProgress, row.exercise, Boolean(row.success), score, row.created_at);
+  });
+  loadPendingAttempts(user.id).forEach((attempt) => {
+    if (attempt.score?.status === "stopped") {
+      if (remoteProgress[attempt.exercise]) remoteProgress[attempt.exercise].stopped += 1;
+      return;
+    }
+    if (remoteProgress[attempt.exercise]) {
+      addResultToProgress(remoteProgress, attempt.exercise, Boolean(attempt.success), attempt.score, attempt.createdAt);
+    }
   });
   state.progress = remoteProgress;
   persist();
@@ -5829,6 +5972,12 @@ window.addEventListener("mnemonic-auth-changed", (event) => {
   renderDailyTrainingPlan();
   syncProgressForUser(event.detail?.user || null);
   if (window.location.hash === "#leaderboard") loadLeaderboard();
+});
+
+window.addEventListener("online", () => {
+  const auth = window.mnemonicAuth;
+  const user = auth?.getUser();
+  if (user) flushPendingAttempts(user, auth.client);
 });
 
 function renderProgress() {
