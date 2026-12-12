@@ -2604,6 +2604,10 @@ label {
 .word-show-all-copy strong { font-size: 0.92rem; }
 .word-show-all-copy small { color: rgba(32, 26, 23, 0.58); font-size: 0.76rem; }
 
+#words-panel .word-show-all-toggle {
+  margin-inline: auto;
+}
+
 .controls.word-mode-row label {
   display: grid;
   grid-template-columns: 104px minmax(190px, 1fr);
@@ -3120,10 +3124,11 @@ textarea[aria-invalid="true"] {
   border: 1px dashed rgba(32, 26, 23, 0.24);
   background: #fffcf6;
   border-radius: 14px;
-  min-height: 260px;
+  min-height: 60px;
   display: grid;
   place-items: center;
   overflow: hidden;
+  padding: 0.8rem;
 }
 
 .attention-preview {
@@ -3132,6 +3137,15 @@ textarea[aria-invalid="true"] {
   max-height: 520px;
   object-fit: contain;
   background: #f4ecdf;
+}
+
+.attention-stage-message {
+  margin: 0;
+  color: rgba(32, 26, 23, 0.68);
+  font-size: 1.12rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-align: center;
 }
 
 .attention-compare {
@@ -4611,7 +4625,7 @@ textarea[aria-invalid="true"] {
   }
 
   .attention-stage {
-    min-height: 200px;
+    min-height: 60px;
   }
 
   .schulte-board {
@@ -5334,24 +5348,24 @@ textarea[aria-invalid="true"] {
   display: none;
 }
 
-#attention-result-card {
+#attention-result {
   display: none;
 }
 
-#attention-panel.attention-stage-result #attention-result-card {
-  display: block;
+#attention-panel.attention-stage-result #attention-result {
+  display: grid;
 }
 
 #attention-panel.attention-stage-prep #attention-stage,
 #attention-panel.attention-stage-prep #attention-form,
 #attention-panel.attention-stage-prep #attention-compare-result,
-#attention-panel.attention-stage-prep #attention-result-card,
+#attention-panel.attention-stage-prep #attention-result,
 #attention-panel.attention-stage-prep #attention-stop,
 #attention-panel.attention-stage-prep #attention-again,
 #attention-panel:not(.attention-stage-result) #attention-compare-result,
 #attention-panel.attention-stage-task .attention-help,
 #attention-panel.attention-stage-task .attention-action-controls,
-#attention-panel.attention-stage-task #attention-result-card,
+#attention-panel.attention-stage-task #attention-result,
 #attention-panel.attention-stage-result .attention-help,
 #attention-panel.attention-stage-result .attention-action-controls,
 #attention-panel.attention-stage-result #attention-stage,
@@ -6470,10 +6484,12 @@ textarea {
 #math-difficulty,
 #num-difficulty,
 #word-level,
+#word-language,
 #guess-word-percent,
 #what-word-difficulty,
 #attention-difficulty,
 #schulte-difficulty,
+#schulte-symbol-mode,
 #balda-difficulty,
 #exam-difficulty {
   appearance: none;
@@ -6512,7 +6528,9 @@ textarea {
 .math-mode-row > label:has(> #math-difficulty),
 .num-mode-row > label:has(> #num-difficulty),
 .word-mode-row > label:has(> #word-level),
+.word-mode-row > label:has(> #word-language),
 .schulte-mode-row > label:has(> #schulte-difficulty),
+.schulte-mode-row > label:has(> #schulte-symbol-mode),
 .balda-mode-row > label:has(> #balda-difficulty),
 .attention-mode-row > label:has(> #attention-difficulty),
 .guess-word-mode-row > label:has(> #guess-word-percent),
@@ -6530,7 +6548,9 @@ textarea {
 .math-mode-row > label:has(> #math-difficulty) select,
 .num-mode-row > label:has(> #num-difficulty) select,
 .word-mode-row > label:has(> #word-level) select,
+.word-mode-row > label:has(> #word-language) select,
 .schulte-mode-row > label:has(> #schulte-difficulty) select,
+.schulte-mode-row > label:has(> #schulte-symbol-mode) select,
 .balda-mode-row > label:has(> #balda-difficulty) select,
 .attention-mode-row > label:has(> #attention-difficulty) select,
 .guess-word-mode-row > label:has(> #guess-word-percent) select,
@@ -6544,10 +6564,12 @@ textarea {
 #math-difficulty,
 #num-difficulty,
 #word-level,
+#word-language,
 #guess-word-percent,
 #what-word-difficulty,
 #attention-difficulty,
 #schulte-difficulty,
+#schulte-symbol-mode,
 #balda-difficulty,
 #exam-difficulty {
   -webkit-appearance: none !important;
@@ -6560,10 +6582,12 @@ textarea {
 #math-difficulty option,
 #num-difficulty option,
 #word-level option,
+#word-language option,
 #guess-word-percent option,
 #what-word-difficulty option,
 #attention-difficulty option,
 #schulte-difficulty option,
+#schulte-symbol-mode option,
 #balda-difficulty option,
 #exam-difficulty option {
   color: var(--ink);

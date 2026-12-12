@@ -738,6 +738,7 @@
         </div>
         <div class="attention-stage" id="attention-stage" hidden>
           <img id="attention-preview" class="attention-preview" alt="Загруженная фотография для тренировки наблюдательности" hidden />
+          <p id="attention-stage-message" class="attention-stage-message" hidden></p>
         </div>
         <form id="attention-form" class="answer-form">
           <textarea
@@ -748,8 +749,11 @@
           ></textarea>
           <button type="button" id="attention-compare" class="btn">Проверить</button>
         </form>
-        <div id="attention-result-card" class="math-result-card">
-          <p id="attention-feedback" class="feedback"></p>
+        <div id="attention-result" class="math-result">
+          <h3>Тренировка завершена</h3>
+          <div id="attention-result-card" class="math-result-card">
+            <p id="attention-feedback" class="feedback"></p>
+          </div>
         </div>
         <div id="attention-compare-result" class="attention-compare" hidden></div>
         <button type="button" id="attention-again" class="btn math-again-btn">Ещё упражнение</button>
@@ -1190,6 +1194,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261212-math-review-fit-wrap"></script>
+    <script src="app.js?v=20261212-attention-result-style"></script>
   </body>
 </html>

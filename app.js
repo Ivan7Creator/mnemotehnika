@@ -4834,6 +4834,7 @@ const attentionAgainBtn = document.getElementById("attention-again");
 const attentionCompareBtn = document.getElementById("attention-compare");
 const attentionStageEl = document.getElementById("attention-stage");
 const attentionPreviewEl = document.getElementById("attention-preview");
+const attentionStageMessageEl = document.getElementById("attention-stage-message");
 const attentionAnswerEl = document.getElementById("attention-answer");
 const attentionFeedbackEl = document.getElementById("attention-feedback");
 const attentionCompareResultEl = document.getElementById("attention-compare-result");
@@ -4956,11 +4957,15 @@ function hideAttentionStage() {
   attentionStageEl.hidden = true;
   attentionPreviewEl.hidden = true;
   attentionPreviewEl.removeAttribute("src");
+  attentionStageMessageEl.hidden = true;
+  attentionStageMessageEl.textContent = "";
 }
 
 function showAttentionImage() {
   attentionStageEl.hidden = false;
   attentionPreviewEl.hidden = false;
+  attentionStageMessageEl.hidden = true;
+  attentionStageMessageEl.textContent = "";
 }
 
 function clearAttentionMedia() {
@@ -5009,9 +5014,12 @@ function hideAttentionImage() {
   if (!state.attention.imageUrl) return;
   clearAttentionHideTimer();
   state.attention.visible = false;
-  hideAttentionStage();
-  attentionAnswerEl.focus();
+  attentionPreviewEl.hidden = true;
+  attentionStageMessageEl.textContent = "Показ завершён";
+  attentionStageMessageEl.hidden = false;
+  attentionStageEl.hidden = false;
   syncAttentionDescribeAvailability();
+  attentionAnswerEl.focus();
 }
 
 function startAttentionTimer() {
@@ -5093,7 +5101,7 @@ async function compareAttentionAnswer() {
           <strong>${formatSeconds(tookSec)}</strong>
         </span>
         <span class="math-result-stat math-result-record">
-          <span>Лучший результат</span>
+          <span>Рекорд</span>
           <strong>${attentionRecord}</strong>
         </span>
       </span>` : ""}`;
@@ -6073,11 +6081,8 @@ function renderProgress() {
       label: "Детали на фото",
       correct: attention.correct,
       attempts: attention.attempts,
-      recordValue: formatAttentionRecord(attention, getExerciseDifficulty("attention")),
-      recordLabel: "Лучший результат",
       metrics: [
         ["Текущая серия", attention.streak || 0],
-        ["Лучший результат", formatAttentionRecord(attention, getExerciseDifficulty("attention"))],
       ],
     },
     schulte: {
@@ -6096,13 +6101,6 @@ function renderProgress() {
     },
   };
   const selectedMode = document.getElementById("progress-mode").value;
-  const selectedDifficulty = selectedMode === "all" ? null : getExerciseDifficulty(selectedMode);
-  if (selectedMode !== "all") {
-    modeMap[selectedMode].metrics = modeMap[selectedMode].metrics.filter(([label]) => label !== "Лучший результат");
-    if (selectedMode === "attention") {
-      modeMap[selectedMode].metrics.push(["Лучший результат", formatAttentionRecord(state.progress.attention, selectedDifficulty)]);
-    }
-  }
   Object.entries(modeMap).forEach(([mode, item]) => {
     item.stopped = state.progress[mode].stopped || 0;
     item.bestStreak = state.progress[mode].bestStreak || 0;
@@ -6114,7 +6112,6 @@ function renderProgress() {
   const bestMode = modeOrder.reduce((best, mode) => (
     modeMap[mode].correct > (best ? modeMap[best].correct : 0) ? mode : best
   ), null);
-  const bestRecordDifficulty = selectedMode === "all" ? null : getExerciseDifficulty(selectedMode);
   const resetProgressBtn = document.getElementById("reset-progress");
   resetProgressBtn.textContent = selectedMode === "all"
     ? "Сбросить весь прогресс"
@@ -6143,9 +6140,6 @@ function renderProgress() {
       ["Неверно законченных упражнений", selected.attempts - selected.correct],
       ["Кол-во остановленных упражнений", selected.stopped],
     ];
-    if (selectedMode === "attention") {
-      selected.metrics.push(["Лучший результат", formatAttentionRecord(state.progress.attention, bestRecordDifficulty)]);
-    }
   }
   const selectedAcc = percentage(selected.correct, selected.attempts);
   if (selectedMode !== "all") selected.bestStreak = state.progress[selectedMode].bestStreak || 0;
@@ -6439,9 +6433,9 @@ function syncAttentionDescribeAvailability() {
     ? "Загрузка фото…"
     : "Решать";
   attentionAnswerEl.disabled =
-    !attentionHasStarted || attentionLocked || state.attention.comparing;
+    !attentionHasStarted || state.attention.visible || attentionLocked || state.attention.comparing;
   attentionCompareBtn.disabled =
-    attentionLocked || !state.attention.file || !attentionAnswerEl.value.trim() || state.attention.comparing || state.attention.randomLoading;
+    state.attention.visible || attentionLocked || !state.attention.file || !attentionAnswerEl.value.trim() || state.attention.comparing || state.attention.randomLoading;
   attentionStopBtn.disabled =
     !state.attention.file
     && !state.attention.imageUrl
