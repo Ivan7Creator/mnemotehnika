@@ -91,6 +91,8 @@
           <button type="button" class="btn home-assessment-button" id="start-assessment" disabled>Оценить свои навыки</button>
           <p class="home-assessment-access" id="home-assessment-access" aria-live="polite">Войдите в аккаунт через кнопку «Войти» вверху страницы, чтобы пройти оценку навыков.</p>
           <small>Это ознакомительная оценка результатов упражнений, а не медицинская диагностика.</small>
+          <button type="button" class="btn home-assessment-button" id="repeat-assessment" hidden disabled>Оценить снова</button>
+          <p class="home-assessment-cooldown" id="assessment-cooldown" aria-live="polite" hidden></p>
         </div>
       </section>
 
@@ -1194,6 +1196,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261212-attention-result-style"></script>
+    <script src="app.js?v=20261212-assessment-test-reset"></script>
   </body>
 </html>
