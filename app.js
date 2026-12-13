@@ -1806,6 +1806,7 @@ function finishAssessmentRoundTask(task) {
   const progressExtra = {
     difficulty: task.difficulty || "medium",
     timeSec: elapsedSec,
+    source: "assessment",
     ...(task.kind === "numbers" ? { span: correctAnswers } : { count: correctAnswers }),
   };
   applyModeResult(progressModeByKind[task.kind], correct, progressExtra);
@@ -5959,7 +5960,14 @@ async function saveRemoteAttempt(mode, success, score, createdAt = new Date().to
   const queue = loadPendingAttempts(attempt.userId);
   queue.push(attempt);
   storePendingAttempts(attempt.userId, queue);
-  if (user) await flushPendingAttempts(user, auth.client);
+  if (user) {
+    await flushPendingAttempts(user, auth.client);
+    // A concurrent flush may have started before this attempt was queued.
+    // Drain once more after it settles so late assessment records are sent too.
+    if (loadPendingAttempts(user.id).length || loadPendingAttempts(null).length) {
+      await flushPendingAttempts(user, auth.client);
+    }
+  }
 }
 
 function pendingAttemptsStorageKey(userId = null) {
