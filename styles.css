@@ -427,8 +427,8 @@ body {
 }
 
 .training-plan-status.is-complete {
-  color: rgba(32, 26, 23, 0.68);
-  background: rgba(32, 26, 23, 0.08);
+  color: #287653;
+  background: rgba(50, 166, 112, 0.13);
 }
 
 .training-plan-status.is-pending {
@@ -467,7 +467,8 @@ body {
 }
 
 .training-plan-state-icon.is-up-next {
-  color: var(--accent);
+  border-color: #287653;
+  color: #287653;
   background: transparent;
 }
 
@@ -485,13 +486,12 @@ body {
 
 .training-plan-state-icon.is-failed {
   border-color: var(--accent);
-  color: var(--accent);
-  background: transparent;
+  color: #fff;
+  background: var(--accent);
   cursor: default;
 }
 
-.training-plan-state-icon.is-up-next::before,
-.training-plan-state-icon.is-complete::before {
+.training-plan-state-icon.is-up-next::before {
   width: 0;
   height: 0;
   margin-left: 2px;
@@ -500,6 +500,29 @@ body {
   border-left: 9px solid currentColor;
   content: "";
 }
+
+.training-plan-state-icon.is-complete::before {
+  width: 10px;
+  height: 6px;
+  margin-top: -3px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(-45deg);
+  content: "";
+}
+
+.training-plan-state-icon.is-failed::before,
+.training-plan-state-icon.is-failed::after {
+  position: absolute;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.training-plan-state-icon.is-failed::before { transform: rotate(45deg); }
+.training-plan-state-icon.is-failed::after { transform: rotate(-45deg); }
 
 .training-plan-progress-copy span:empty {
   display: none;
@@ -525,25 +548,43 @@ body {
   cursor: default;
 }
 
-.training-plan-reset {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 0.55rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--accent);
+.training-plan-assessment-link {
+  display: block;
+  margin: 0.55rem auto 0;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  color: #287653;
   background: transparent;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.training-plan-reset:hover {
-  color: #fff;
-  background: var(--accent);
+.training-plan-assessment-link[hidden] {
+  display: none;
+}
+
+.training-plan-profile-button {
+  display: block;
+  width: 100%;
+  margin: 0.4rem auto 0;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(60, 116, 91, 0.35);
+  border-radius: 999px;
+  color: #287653;
+  background: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.training-plan-profile-button:hover {
+  background: rgba(60, 116, 91, 0.09);
 }
 
 .training-plan-footnote {
@@ -551,6 +592,7 @@ body {
   color: rgba(32, 26, 23, 0.58);
   font-size: 0.82rem;
   line-height: 1.4;
+  text-align: center;
 }
 
 .home-assessment-button,
@@ -1325,7 +1367,6 @@ body {
   line-height: 1.45;
 }
 
-.cognitive-plan-summary,
 .cognitive-skill-card {
   padding: 1rem;
   border: 1px solid var(--line);
@@ -1333,11 +1374,6 @@ body {
   background: rgba(255, 255, 255, 0.74);
 }
 
-.cognitive-plan-summary {
-  background: linear-gradient(135deg, rgba(248, 227, 193, 0.5), rgba(255, 255, 255, 0.8));
-}
-
-.cognitive-plan-heading,
 .cognitive-skill-heading {
   display: flex;
   align-items: center;
@@ -1345,7 +1381,6 @@ body {
   gap: 0.8rem;
 }
 
-.cognitive-plan-heading strong,
 .cognitive-skill-heading strong {
   color: var(--accent-2);
   white-space: nowrap;
@@ -1368,7 +1403,11 @@ body {
   transition: width 0.25s ease;
 }
 
-.cognitive-plan-summary > p,
+.cognitive-progress-track.memory > span { background: #4385cf; }
+.cognitive-progress-track.attention > span { background: #27a273; }
+.cognitive-progress-track.thinking > span { background: #d59a31; }
+.cognitive-progress-track.speed > span { background: #9860c8; }
+
 .cognitive-skill-heading p,
 .cognitive-skill-foot,
 .cognitive-profile-note {
@@ -1378,10 +1417,6 @@ body {
   line-height: 1.4;
 }
 
-.cognitive-plan-summary > p {
-  margin-top: 0.5rem;
-}
-
 .cognitive-skill-list {
   display: grid;
   gap: 0.7rem;
@@ -1389,7 +1424,7 @@ body {
 
 .cognitive-skill-heading h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .cognitive-skill-heading p {
@@ -1398,20 +1433,54 @@ body {
 }
 
 .cognitive-skill-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem 0.8rem;
-  margin-top: 0.55rem;
+  margin-top: 0.5rem;
+  font-size: 0.84rem;
 }
 
-.cognitive-plan-status.is-complete {
-  color: var(--accent-2);
-  font-weight: 700;
+.cognitive-activity-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.cognitive-activity-summary > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cognitive-activity-summary strong {
+  color: var(--ink);
+  font-size: 1.35rem;
+}
+
+.cognitive-activity-summary span {
+  color: rgba(32, 26, 23, 0.64);
+  font-size: 0.82rem;
+}
+
+.cognitive-activity-summary .is-positive { color: #287653; }
+.cognitive-activity-summary .is-negative { color: var(--accent); }
+
+.cognitive-statistics-link {
+  justify-self: center;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  color: #287653;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
 }
 
 .cognitive-profile-note {
-  font-size: 0.82rem;
+  margin: 0;
+  color: rgba(32, 26, 23, 0.64);
+  font-size: 0.78rem;
+  line-height: 1.4;
 }
 
 .admin-dialog {
@@ -1684,6 +1753,21 @@ body.trainer-home .trainer-breadcrumbs {
 }
 
 .trainer-steps[hidden] {
+  display: none;
+}
+
+body.training-plan-exercise #number-series-panel .num-mode-row,
+body.training-plan-exercise #guess-word-panel .guess-word-mode-row,
+body.training-plan-exercise #math-panel .math-mode-row,
+body.training-plan-exercise #words-panel .word-mode-row,
+body.training-plan-exercise #schulte-panel .schulte-mode-row,
+body.training-plan-exercise #balda-panel .balda-mode-row,
+body.training-plan-exercise #number-series-panel .exercise-help ol li:first-child,
+body.training-plan-exercise #guess-word-panel .exercise-help ol li:first-child,
+body.training-plan-exercise #math-panel .exercise-help ol li:first-child,
+body.training-plan-exercise #words-panel .exercise-help ol li:first-child,
+body.training-plan-exercise #schulte-panel .exercise-help ol li:first-child,
+body.training-plan-exercise #balda-panel .exercise-help ol li:first-child {
   display: none;
 }
 
