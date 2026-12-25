@@ -159,7 +159,6 @@ function renderAuthState() {
     authSubmit.hidden = true;
     authSwitch.hidden = true;
     authAdmin.hidden = currentRole !== "admin";
-    authCognitiveProfile.hidden = false;
     authSignout.hidden = false;
     return;
   }
@@ -179,7 +178,6 @@ function renderAuthState() {
     : "Нет аккаунта? Зарегистрироваться";
   authSwitch.hidden = false;
   authAdmin.hidden = true;
-  authCognitiveProfile.hidden = true;
   authSignout.hidden = true;
 }
 

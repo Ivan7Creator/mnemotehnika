@@ -290,6 +290,12 @@ body {
   gap: 1rem;
 }
 
+.training-plan-day-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .training-plan-eyebrow {
   margin: 0 0 0.25rem;
   color: rgba(32, 26, 23, 0.62);
@@ -312,6 +318,39 @@ body {
   background: rgba(50, 166, 112, 0.13);
   font-size: 0.82rem;
   font-weight: 600;
+}
+
+button.training-plan-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.8rem;
+  min-height: 0;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+button.training-plan-day#training-plan-yesterday {
+  color: #b94f36;
+  background: rgba(217, 91, 61, 0.13);
+}
+
+button.training-plan-day#training-plan-today {
+  color: #287653;
+  background: rgba(50, 166, 112, 0.13);
+}
+
+button.training-plan-day.is-active {
+  border-color: currentColor;
+}
+
+button.training-plan-day:disabled {
+  cursor: not-allowed;
 }
 
 .training-plan-progress-copy {
@@ -373,6 +412,18 @@ body {
   color: inherit;
   background: transparent;
   text-align: left;
+}
+
+.training-plan-card.is-guest .guest-training-plan-item {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.training-plan-card.is-guest .guest-training-plan-item .training-plan-item-copy {
+  gap: 0.15rem;
+}
+
+.training-plan-card.is-guest .guest-training-plan-item .training-plan-item-detail {
+  color: rgba(32, 26, 23, 0.65);
 }
 
 .training-plan-item.is-pending {
@@ -529,10 +580,11 @@ body {
 }
 
 .training-plan-continue {
-  width: 100%;
+  display: block;
+  width: min(100%, 18rem);
   min-height: 48px;
-  margin-top: 0.9rem;
-  padding: 0.7rem 1rem;
+  margin: 0.9rem auto 0;
+  padding: 0.72rem 1.35rem;
   border: 0;
   border-radius: 999px;
   color: #fff;
@@ -553,11 +605,11 @@ body {
   margin: 0.55rem auto 0;
   padding: 0.2rem 0.4rem;
   border: 0;
-  color: #287653;
+  color: var(--ink);
   background: transparent;
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 400;
   text-align: center;
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -568,23 +620,55 @@ body {
   display: none;
 }
 
-.training-plan-profile-button {
+.training-plan-first-assessment-link {
   display: block;
-  width: 100%;
-  margin: 0.4rem auto 0;
-  padding: 0.55rem 1rem;
-  border: 1px solid rgba(60, 116, 91, 0.35);
+  width: min(100%, 34rem);
+  margin: 0.45rem auto 0;
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.training-plan-first-assessment-link[hidden] {
+  display: none;
+}
+
+.training-plan-profile-button {
+  position: relative;
+  display: block;
+  width: min(100%, 18rem);
+  margin: 1.15rem auto 0;
+  min-height: 48px;
+  padding: 0.72rem 1.35rem;
+  border: 0;
   border-radius: 999px;
-  color: #287653;
-  background: rgba(255, 255, 255, 0.55);
+  color: #fff;
+  background: #287653;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
 
+.training-plan-profile-button::before {
+  position: absolute;
+  top: -0.65rem;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+  content: "";
+}
+
 .training-plan-profile-button:hover {
-  background: rgba(60, 116, 91, 0.09);
+  background: #216447;
 }
 
 .training-plan-footnote {
@@ -2956,6 +3040,25 @@ label {
   margin-top: 0.75rem;
 }
 
+#words-panel .word-answer-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+#words-panel .word-answer-controls #word-form {
+  display: contents;
+}
+
+#words-panel .word-answer-controls #word-answer,
+#words-panel .word-answer-controls #word-answer-validation {
+  grid-column: 1 / -1;
+}
+
+#words-panel .word-answer-controls #word-ready {
+  margin-top: 0;
+}
+
 #words-panel .word-ready-btn[hidden] {
   display: none !important;
 }
@@ -2971,6 +3074,8 @@ label {
 #words-panel.word-stage-task .word-action-controls,
 #words-panel.word-stage-task .word-help,
 #words-panel.word-stage-task .word-result,
+#words-panel.word-stage-prep .word-answer-controls,
+#words-panel.word-stage-result .word-answer-controls,
 #words-panel.word-stage-result .word-action-controls,
 #words-panel.word-stage-result .word-help,
 #words-panel.word-stage-result #word-task,
@@ -3328,6 +3433,15 @@ label {
   width: 100%;
 }
 
+#assessment-panel.assessment-mode-words .assessment-actions {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+#assessment-panel.assessment-mode-words .assessment-actions #assessment-submit {
+  width: min(100%, 24rem);
+}
+
 .assessment-current-exercise strong {
   color: rgba(32, 26, 23, 0.72);
   font-family: "Space Grotesk", sans-serif;
@@ -3346,6 +3460,38 @@ label {
 
 .assessment-schulte-board {
   width: min(100%, 560px);
+}
+
+#assessment-panel.assessment-mode-schulte #assessment-answer,
+#assessment-panel.assessment-mode-schulte #assessment-words-answer,
+#assessment-panel.assessment-mode-schulte #assessment-submit {
+  display: none;
+}
+
+#assessment-panel.assessment-mode-schulte .assessment-actions {
+  display: none;
+}
+
+.assessment-balda-prompt {
+  margin: 0 0 0.75rem;
+  color: rgba(32, 26, 23, 0.72);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+#assessment-form.is-balda-task #assessment-answer {
+  display: none;
+}
+
+.assessment-balda-ladder {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#assessment-words-answer {
+  min-height: 7rem;
+  resize: vertical;
 }
 
 .mono {
@@ -4435,6 +4581,51 @@ textarea[aria-invalid="true"] {
   font-size: 1.35rem;
 }
 
+.progress-assessment-level {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.progress-assessment-level[hidden] {
+  display: none;
+}
+
+.progress-assessment-level h3 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.15rem;
+}
+
+.progress-assessment-level-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+
+.progress-assessment-level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(32, 26, 23, 0.64);
+  font-weight: 600;
+}
+
+.progress-assessment-level-row strong {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+}
+
 .progress-records-panel {
   margin-top: 1rem;
   padding: 1rem;
@@ -4912,6 +5103,10 @@ textarea[aria-invalid="true"] {
   }
 
   .progress-records {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-assessment-level-list {
     grid-template-columns: 1fr;
   }
 
@@ -6533,7 +6728,8 @@ textarea {
   display: none;
 }
 
-.exam-balda-task {
+.exam-balda-task,
+.assessment-balda-task {
   display: block;
   width: 100%;
   min-height: 0;

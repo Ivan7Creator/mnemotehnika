@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261209-cognitive-profile" />
+    <link rel="stylesheet" href="styles.css?v=20261225-progress-assessment-level" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -102,7 +102,10 @@
         </div>
         <div class="training-plan-card" id="training-plan-card">
         <div class="training-plan-heading">
-          <span class="training-plan-day" id="training-plan-day">Сегодня</span>
+          <div class="training-plan-day-switch" role="group" aria-label="День плана тренировок">
+            <button type="button" class="training-plan-day" id="training-plan-yesterday" aria-pressed="false" disabled>Вчера</button>
+            <button type="button" class="training-plan-day is-active" id="training-plan-today" aria-pressed="true">Сегодня</button>
+          </div>
         </div>
         <div class="training-plan-progress-copy">
           <strong id="training-plan-percent">0%</strong>
@@ -114,6 +117,7 @@
         <div class="training-plan-list" id="training-plan-list"></div>
         <p class="training-plan-footnote" id="training-plan-note" hidden></p>
         <button type="button" class="training-plan-continue" id="training-plan-continue">Начать тренировку</button>
+        <button type="button" class="training-plan-first-assessment-link" id="training-plan-first-assessment-link" hidden>Пройдите первичную оценку навыков для получения персонального плана тренировок</button>
         <button type="button" class="training-plan-assessment-link" id="training-plan-assessment-link" hidden>Пройти оценку навыков повторно</button>
         <button type="button" class="training-plan-profile-button" id="training-plan-profile-button">Когнитивный профиль</button>
         </div>
@@ -626,16 +630,18 @@
           <span id="word-best-time" class="meta-chip">Рекорд: --</span>
         </div>
         <div class="challenge words challenge-hint" id="word-task" hidden></div>
-        <form id="word-form" class="answer-form" novalidate>
-          <textarea
-            id="word-answer"
-            rows="4"
-            placeholder="Введи слова по порядку через пробел, запятую или с новой строки"
-          ></textarea>
-          <p id="word-answer-validation" class="field-validation" aria-live="polite"></p>
-          <button class="btn" type="submit">Проверить</button>
-        </form>
-        <button type="button" id="word-ready" class="btn word-ready-btn" hidden>Готов</button>
+        <div class="word-answer-controls">
+          <form id="word-form" class="answer-form" novalidate>
+            <textarea
+              id="word-answer"
+              rows="4"
+              placeholder="Введи слова по порядку через пробел, запятую или с новой строки"
+            ></textarea>
+            <p id="word-answer-validation" class="field-validation" aria-live="polite"></p>
+            <button class="btn" type="submit">Проверить</button>
+          </form>
+          <button type="button" id="word-ready" class="btn word-ready-btn" hidden>Готов</button>
+        </div>
         <button type="button" id="word-stop" class="btn btn-stop">Закончить упражнение</button>
         <div id="word-result" class="math-result word-result">
           <h3>Тренировка завершена</h3>
@@ -1041,6 +1047,11 @@
           </section>
         </div>
 
+        <section class="progress-assessment-level" id="progress-assessment-level" aria-labelledby="progress-assessment-level-title" hidden>
+          <h3 id="progress-assessment-level-title">Оценка навыков</h3>
+          <div class="progress-assessment-level-list" id="progress-assessment-level-list"></div>
+        </section>
+
         <section class="progress-records-panel" id="progress-records-panel" hidden>
           <h3 class="progress-records-title">Лучшее время</h3>
           <div class="progress-records" id="progress-records"></div>
@@ -1195,6 +1206,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261212-assessment-test-reset"></script>
+    <script src="app.js?v=20261225-progress-assessment-level"></script>
   </body>
 </html>

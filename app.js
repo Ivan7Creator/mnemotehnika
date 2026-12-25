@@ -180,6 +180,9 @@ const trainerDetailDescription = document.getElementById("trainer-detail-descrip
 const trainerSteps = [...document.querySelectorAll(".trainer-step")];
 const trainerStepsEl = document.querySelector(".trainer-steps");
 const trainingPlanSection = document.getElementById("training-plan");
+const trainingPlanCardEl = document.getElementById("training-plan-card");
+const trainingPlanTodayEl = document.getElementById("training-plan-today");
+const trainingPlanYesterdayEl = document.getElementById("training-plan-yesterday");
 const trainingPlanListEl = document.getElementById("training-plan-list");
 const trainingPlanPercentEl = document.getElementById("training-plan-percent");
 const trainingPlanProgressEl = document.getElementById("training-plan-progress");
@@ -187,7 +190,9 @@ const trainingPlanProgressFillEl = document.getElementById("training-plan-progre
 const trainingPlanProgressLabelEl = document.getElementById("training-plan-progress-label");
 const trainingPlanContinueEl = document.getElementById("training-plan-continue");
 const trainingPlanNoteEl = document.getElementById("training-plan-note");
+const trainingPlanFirstAssessmentLinkEl = document.getElementById("training-plan-first-assessment-link");
 const trainingPlanAssessmentLinkEl = document.getElementById("training-plan-assessment-link");
+const trainingPlanProfileButtonEl = document.getElementById("training-plan-profile-button");
 const assessmentStartButton = document.getElementById("start-assessment");
 const assessmentRepeatButton = document.getElementById("repeat-assessment");
 const assessmentAccessNote = document.getElementById("home-assessment-access");
@@ -364,9 +369,9 @@ const trainingPlanTemplateSets = [
     { exercise: "math", progressMode: "math", category: "thinking", title: "Тренировка мышления", details: "Счёт в уме", icon: "math", assessmentKind: "math" },
   ],
   [
-    { exercise: "words", progressMode: "words", category: "memory", title: "Тренировка памяти", details: "Запоминание слов", icon: "words" },
-    { exercise: "schulte", progressMode: "schulte", category: "attention", title: "Тренировка внимания", details: "Таблицы Шульте", icon: "schulte" },
-    { exercise: "balda", progressMode: "balda", category: "thinking", title: "Тренировка мышления", details: "Балда", icon: "balda" },
+    { exercise: "words", progressMode: "words", category: "memory", title: "Тренировка памяти", details: "Запоминание слов", icon: "words", assessmentKind: "words" },
+    { exercise: "schulte", progressMode: "schulte", category: "attention", title: "Тренировка внимания", details: "Таблицы Шульте", icon: "schulte", assessmentKind: "schulte" },
+    { exercise: "balda", progressMode: "balda", category: "thinking", title: "Тренировка мышления", details: "Балда", icon: "balda", assessmentKind: "balda" },
   ],
 ];
 let trainingPlanTemplates = trainingPlanTemplateSets[0];
@@ -375,11 +380,60 @@ const trainingPlanMathDifficulty = { easy: "easy", medium: "hard", hard: "medium
 const trainingPlanGuessWordDifficulty = { easy: "60", medium: "65", hard: "70" };
 const TRAINING_PLAN_COOLDOWN_MS = 90 * 1000;
 const trainingPlanSession = { active: false, currentExercise: null };
+let trainingPlanView = "today";
 
 dailyTrainingPlan = loadDailyTrainingPlan();
 
 function trainingPlanDateKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function snapshotTrainingPlan(plan) {
+  if (!plan?.tasks?.length || !plan.tasks.every((task) => task.done)) return null;
+  return {
+    date: plan.date || trainingPlanDateKey(),
+    setIndex: getTrainingPlanSetIndex(plan),
+    completedAt: plan.completedAt || null,
+    tasks: plan.tasks.map((task) => ({
+      exercise: task.exercise,
+      progressMode: task.progressMode,
+      category: task.category,
+      title: task.title,
+      details: task.details,
+      icon: task.icon,
+      assessmentKind: task.assessmentKind,
+      planDifficulty: task.planDifficulty || "medium",
+      done: true,
+      passed: task.passed,
+    })),
+  };
+}
+
+function getPreviousTrainingPlanSnapshot(plan = dailyTrainingPlan) {
+  if (plan?.previousPlan?.tasks?.length) return plan.previousPlan;
+  if (!plan?.tasks?.length) return null;
+
+  const currentSetIndex = getTrainingPlanSetIndex(plan);
+  const previousSetIndex = (currentSetIndex - 1 + trainingPlanTemplateSets.length) % trainingPlanTemplateSets.length;
+  const completedSets = new Set(Array.isArray(plan.completedSets) ? plan.completedSets : []);
+  const currentSetComplete = plan.tasks.every((task) => task.done);
+  const previousSetWasCompleted = completedSets.has(previousSetIndex)
+    || (currentSetIndex > 0 && currentSetComplete);
+  if (!previousSetWasCompleted) return null;
+
+  return {
+    date: plan.date || trainingPlanDateKey(),
+    setIndex: previousSetIndex,
+    completedAt: null,
+    historySummaryOnly: true,
+    tasks: trainingPlanTemplateSets[previousSetIndex].map((task) => ({
+      ...task,
+      planDifficulty: null,
+      done: true,
+      passed: undefined,
+      historySummaryOnly: true,
+    })),
+  };
 }
 
 function getTrainingPlanSetIndex(plan) {
@@ -471,6 +525,7 @@ function createDailyTrainingPlan(results = []) {
     completedAt: previousPlanComplete ? dailyTrainingPlan.completedAt || null : null,
     completedSets: Array.isArray(dailyTrainingPlan?.completedSets) ? [...dailyTrainingPlan.completedSets] : [],
     assessmentCycleCompleted: Boolean(dailyTrainingPlan?.assessmentCycleCompleted),
+    previousPlan: dailyTrainingPlan?.previousPlan || null,
     tasks,
   };
 }
@@ -480,13 +535,18 @@ function loadDailyTrainingPlan() {
     const saved = JSON.parse(localStorage.getItem(trainingPlanStorageKey()) || "null");
     if (Array.isArray(saved?.tasks) && saved.tasks.length) {
       const setIndex = getTrainingPlanSetIndex(saved);
+      const completedSets = Array.isArray(saved.completedSets)
+        ? [...saved.completedSets]
+        : saved.tasks.every((task) => task.done) ? [setIndex] : [];
+      const isFreshAssessmentPlan = setIndex === 0
+        && completedSets.length === 0
+        && saved.tasks.some((task) => !task.done);
       trainingPlanTemplates = trainingPlanTemplateSets[setIndex];
       return {
         ...saved,
         setIndex,
-        completedSets: Array.isArray(saved.completedSets)
-          ? [...saved.completedSets]
-          : saved.tasks.every((task) => task.done) ? [setIndex] : [],
+        completedSets,
+        previousPlan: isFreshAssessmentPlan ? null : saved.previousPlan || null,
         assessmentCycleCompleted: Boolean(saved.assessmentCycleCompleted),
         tasks: trainingPlanTemplates.map((template) => {
           const previous = saved.tasks.find((task) => task.exercise === template.exercise);
@@ -516,12 +576,45 @@ function saveDailyTrainingPlan() {
 
 function renderDailyTrainingPlan() {
   if (!trainingPlanListEl || !dailyTrainingPlan) return;
-  const tasks = dailyTrainingPlan.tasks;
+  const isAuthorized = Boolean(window.mnemonicAuth?.getUser());
+  if (!isAuthorized) trainingPlanView = "today";
+  const previousPlan = getPreviousTrainingPlanSnapshot(dailyTrainingPlan);
+  const isViewingYesterday = trainingPlanView === "yesterday" && Boolean(previousPlan?.tasks?.length);
+  const displayPlan = isViewingYesterday ? previousPlan : dailyTrainingPlan;
+  const displayTasks = displayPlan.tasks;
+  trainingPlanTodayEl.classList.toggle("is-active", !isViewingYesterday);
+  trainingPlanTodayEl.setAttribute("aria-pressed", String(!isViewingYesterday));
+  trainingPlanYesterdayEl.classList.toggle("is-active", isViewingYesterday);
+  trainingPlanYesterdayEl.setAttribute("aria-pressed", String(isViewingYesterday));
+  trainingPlanYesterdayEl.disabled = !isAuthorized || !previousPlan?.tasks?.length;
+  trainingPlanContinueEl.hidden = isViewingYesterday;
+  trainingPlanNoteEl.hidden = isViewingYesterday;
+  trainingPlanFirstAssessmentLinkEl.hidden = isViewingYesterday;
+  trainingPlanAssessmentLinkEl.hidden = isViewingYesterday;
+  trainingPlanCardEl.classList.toggle("is-guest", !isAuthorized);
+  trainingPlanCardEl.querySelector(".training-plan-heading").hidden = !isAuthorized;
+  document.querySelector(".training-plan-progress-copy").hidden = !isAuthorized;
+  trainingPlanProgressEl.hidden = !isAuthorized;
+  const tasks = displayTasks;
+  if (!isAuthorized) {
+    trainingPlanPercentEl.textContent = "0%";
+    trainingPlanProgressFillEl.style.width = "0%";
+    trainingPlanProgressEl.setAttribute("aria-valuenow", "0");
+    trainingPlanProgressLabelEl.textContent = "";
+    trainingPlanContinueEl.textContent = "Начать тренировку";
+    trainingPlanContinueEl.dataset.exercise = "";
+    trainingPlanListEl.innerHTML = tasks.map((task) => `<div class="training-plan-item guest-training-plan-item">
+      <span class="training-plan-item-icon"><img src="assets/trainer-icons/${task.icon}.png" alt="" /></span>
+      <span class="training-plan-item-copy"><strong class="training-plan-item-title">${task.title}</strong><span class="training-plan-item-detail">${task.details}</span></span>
+    </div>`).join("");
+    updateTrainingPlanRefreshState();
+    return;
+  }
   const completedCount = tasks.filter((task) => task.done).length;
   const progress = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
-  const nextIndex = tasks.findIndex((task) => !task.done);
+  const nextIndex = isViewingYesterday ? -1 : tasks.findIndex((task) => !task.done);
   const planComplete = tasks.length > 0 && nextIndex < 0;
-  if (planComplete && (!dailyTrainingPlan.completedAt || !Number.isFinite(Number(dailyTrainingPlan.completedAt)))) {
+  if (!isViewingYesterday && planComplete && (!dailyTrainingPlan.completedAt || !Number.isFinite(Number(dailyTrainingPlan.completedAt)))) {
     dailyTrainingPlan.completedAt = Date.now();
     saveDailyTrainingPlan();
   }
@@ -536,26 +629,52 @@ function renderDailyTrainingPlan() {
       : "Начать тренировку";
   trainingPlanContinueEl.dataset.exercise = tasks[nextIndex]?.exercise || "";
   trainingPlanListEl.innerHTML = tasks.map((task, index) => {
-    const isNext = index === nextIndex;
+    const isNext = !isViewingYesterday && index === nextIndex;
     const statusClass = task.done ? task.passed === false ? "is-failed" : "is-complete" : isNext ? "is-up-next" : "is-pending";
     const statusText = task.done
       ? task.passed === true ? "Пройдено" : task.passed === false ? "Не пройдено" : "Выполнено"
       : isNext ? "Следующее" : "Ожидает выполнения";
     const resultClass = task.done && task.passed === false ? "is-failed" : statusClass;
-    const disabled = !isNext ? "disabled" : "";
+    const disabled = !isNext || !window.mnemonicAuth?.getUser() ? "disabled" : "";
     const planDifficulty = task.planDifficulty || "medium";
-    const difficultyLabel = trainingPlanDifficultyLabels[planDifficulty] || trainingPlanDifficultyLabels.medium;
+    const taskDetail = task.historySummaryOnly
+      ? task.details
+      : `${task.details} · Сложность: ${trainingPlanDifficultyLabels[planDifficulty] || trainingPlanDifficultyLabels.medium}`;
     return `<div class="training-plan-item ${statusClass}">
       <span class="training-plan-item-icon"><img src="assets/trainer-icons/${task.icon}.png" alt="" /></span>
-      <span class="training-plan-item-copy"><strong class="training-plan-item-title">${task.title}</strong><span class="training-plan-item-detail">${task.details} · Сложность: ${difficultyLabel}</span><span class="training-plan-status ${resultClass}">${statusText}</span></span>
+      <span class="training-plan-item-copy"><strong class="training-plan-item-title">${task.title}</strong><span class="training-plan-item-detail">${taskDetail}</span><span class="training-plan-status ${resultClass}">${statusText}</span></span>
       <button type="button" class="training-plan-state-icon training-plan-launch ${statusClass}" data-exercise="${task.exercise}" ${disabled} aria-label="${isNext ? `Начать ${task.title}` : `${statusText}: ${task.title}`}"></button>
     </div>`;
   }).join("");
-  updateTrainingPlanRefreshState();
+  if (isViewingYesterday) {
+    trainingPlanPercentEl.textContent = `${progress}%`;
+    trainingPlanProgressFillEl.style.width = `${progress}%`;
+    trainingPlanProgressEl.setAttribute("aria-valuenow", String(progress));
+    trainingPlanNoteEl.hidden = !displayPlan.historySummaryOnly;
+    trainingPlanNoteEl.textContent = displayPlan.historySummaryOnly
+      ? "Предыдущий круг завершён. Детальные результаты не сохранились."
+      : "";
+    trainingPlanContinueEl.hidden = true;
+  } else {
+    trainingPlanContinueEl.hidden = false;
+    updateTrainingPlanRefreshState();
+  }
 }
 
 function updateTrainingPlanRefreshState() {
   if (!dailyTrainingPlan || !trainingPlanContinueEl || !trainingPlanNoteEl) return;
+  const isAuthorized = Boolean(window.mnemonicAuth?.getUser());
+  trainingPlanProfileButtonEl.hidden = !isAuthorized;
+  trainingPlanFirstAssessmentLinkEl.hidden = isAuthorized;
+  if (!isAuthorized) {
+    trainingPlanContinueEl.textContent = "Начать тренировку";
+    trainingPlanContinueEl.dataset.exercise = "";
+    trainingPlanContinueEl.disabled = true;
+    trainingPlanNoteEl.hidden = true;
+    trainingPlanNoteEl.textContent = "";
+    trainingPlanAssessmentLinkEl.hidden = true;
+    return;
+  }
   const allTasksComplete = dailyTrainingPlan.tasks.length > 0 && dailyTrainingPlan.tasks.every((task) => task.done);
   if (!allTasksComplete) {
     trainingPlanContinueEl.disabled = false;
@@ -591,6 +710,8 @@ function updateCompletedTrainingPlan() {
   dailyTrainingPlan.completedAt = null;
   dailyTrainingPlan.completedSets = Array.isArray(previousPlan.completedSets) ? [...previousPlan.completedSets] : [];
   dailyTrainingPlan.assessmentCycleCompleted = Boolean(previousPlan.assessmentCycleCompleted);
+  dailyTrainingPlan.previousPlan = snapshotTrainingPlan(previousPlan) || previousPlan.previousPlan || null;
+  trainingPlanView = "today";
   trainingPlanSession.active = false;
   trainingPlanSession.currentExercise = null;
   resetTrainingPlanAgainButtons();
@@ -887,12 +1008,22 @@ trainingPlanListEl.addEventListener("click", (event) => {
   const taskButton = event.target.closest(".training-plan-launch");
   if (taskButton && !taskButton.disabled) launchTrainingPlanTask(taskButton.dataset.exercise);
 });
+trainingPlanTodayEl.addEventListener("click", () => {
+  trainingPlanView = "today";
+  renderDailyTrainingPlan();
+});
+trainingPlanYesterdayEl.addEventListener("click", () => {
+  if (!getPreviousTrainingPlanSnapshot(dailyTrainingPlan)?.tasks?.length) return;
+  trainingPlanView = "yesterday";
+  renderDailyTrainingPlan();
+});
 trainingPlanContinueEl.addEventListener("click", () => {
   const allTasksComplete = dailyTrainingPlan.tasks.length > 0 && dailyTrainingPlan.tasks.every((task) => task.done);
   if (allTasksComplete) updateCompletedTrainingPlan();
   else launchTrainingPlanTask(trainingPlanContinueEl.dataset.exercise);
 });
 trainingPlanAssessmentLinkEl.addEventListener("click", () => navigateToHomeSection("#home-assessment"));
+trainingPlanFirstAssessmentLinkEl.addEventListener("click", () => navigateToHomeSection("#home-assessment"));
 document.getElementById("training-plan-profile-button").addEventListener("click", () => {
   renderCognitiveProfile();
   cognitiveProfileDialog.showModal();
@@ -1817,6 +1948,7 @@ const assessmentPanelEl = document.getElementById("assessment-panel");
 const assessmentTaskEl = document.getElementById("assessment-task");
 const assessmentForm = document.getElementById("assessment-form");
 const assessmentAnswer = document.getElementById("assessment-answer");
+const assessmentWordsAnswer = document.getElementById("assessment-words-answer");
 const assessmentFeedback = document.getElementById("assessment-feedback");
 const assessmentSummaryEl = document.getElementById("assessment-summary");
 const assessmentSubmitBtn = document.getElementById("assessment-submit");
@@ -1857,6 +1989,10 @@ assessmentSkipRoundBtn.addEventListener("click", skipAssessmentRound);
 assessmentStopBtn.addEventListener("click", stopAssessmentExercise);
 assessmentTutorialStartBtn.addEventListener("click", beginAssessmentTask);
 function getAssessmentAnswerField() {
+  if (state.assessment.currentTask?.kind === "words") return assessmentWordsAnswer;
+  if (state.assessment.currentTask?.kind === "balda") {
+    return assessmentTaskEl.querySelector(`[data-assessment-balda-step="${state.assessment.currentTask.stepIndex + 1}"]`) || assessmentAnswer;
+  }
   return assessmentAnswer;
 }
 
@@ -1867,6 +2003,12 @@ function handleAssessmentAnswerInput() {
 }
 
 assessmentAnswer.addEventListener("input", handleAssessmentAnswerInput);
+assessmentWordsAnswer.addEventListener("input", handleAssessmentAnswerInput);
+assessmentTaskEl.addEventListener("input", (event) => {
+  if (!event.target.matches("[data-assessment-balda-step]")) return;
+  clearAssessmentInputError();
+  syncAssessmentControls();
+});
 assessmentForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.assessment.active || state.assessment.phase !== "answering" || !state.assessment.currentTask) return;
@@ -1939,6 +2081,46 @@ assessmentForm.addEventListener("submit", async (event) => {
       return;
     }
     return finishAssessmentRoundTask(task);
+  } else if (task.kind === "words") {
+    const recalledWords = normalizeWords(rawValue);
+    const recalledCounts = recalledWords.reduce((counts, word) => {
+      counts[word] = (counts[word] || 0) + 1;
+      return counts;
+    }, {});
+    const reviewRows = task.words.map((word, index) => {
+      const normalized = normalizeWordToken(word);
+      const wordCorrect = (recalledCounts[normalized] || 0) > 0;
+      if (wordCorrect) recalledCounts[normalized] -= 1;
+      return { expected: word, actual: wordCorrect ? word : "—", correct: wordCorrect, index: index + 1 };
+    });
+    task.answers = reviewRows;
+    task.passThreshold = Math.ceil(task.words.length * 0.7);
+    return finishAssessmentRoundTask(task);
+  } else if (task.kind === "balda") {
+    const nextIndex = task.stepIndex + 1;
+    const previousWord = normalizeWordToken(task.chain[nextIndex - 1]);
+    const expectedWord = normalizeWordToken(task.chain[nextIndex]);
+    const actualWord = normalizeWordToken(rawValue);
+    if (!/^[а-я]+$/i.test(actualWord)) return showAssessmentInputError("Используй только русские буквы");
+    if (actualWord.length !== previousWord.length) return showAssessmentInputError(`В слове должно быть ${previousWord.length} букв`);
+    const changedLetters = [...actualWord].filter((letter, index) => letter !== previousWord[index]).length;
+    if (changedLetters === 0) return showAssessmentInputError("Нужно изменить одну букву");
+    if (changedLetters !== 1) return showAssessmentInputError("Можно изменить только одну букву");
+    if (actualWord !== expectedWord) return showAssessmentInputError("Не подходит. Попробуй другое слово");
+    task.answers.push({ expected: task.chain[nextIndex], actual: rawValue, correct: true });
+    if (task.stepIndex < task.chain.length - 2) {
+      task.stepIndex += 1;
+      assessmentFeedback.textContent = "";
+      assessmentFeedback.className = "feedback";
+      assessmentForm.reset();
+      presentAssessmentBaldaTask(task);
+      updateAssessmentStats();
+      syncAssessmentControls();
+      return;
+    }
+    return finishAssessmentRoundTask(task);
+  } else if (task.kind === "schulte") {
+    return;
   }
 
   state.assessment.results.push({
@@ -1962,7 +2144,8 @@ assessmentForm.addEventListener("submit", async (event) => {
 
 function finishAssessmentRoundTask(task) {
   const skipped = task.answers.length > 0 && task.answers.every((answer) => answer.actual === "пропуск");
-  const correct = !skipped && task.answers.every((answer) => answer.correct);
+  const correctAnswers = task.answers.filter((answer) => answer.correct).length;
+  const correct = !skipped && correctAnswers >= (task.passThreshold ?? task.answers.length);
   const isMath = task.kind === "math";
   const expected = task.answers
     .map((answer) => isMath ? `${answer.expression} = ${answer.expected}` : answer.expected)
@@ -1975,8 +2158,7 @@ function finishAssessmentRoundTask(task) {
     index: index + 1,
     expected: answer.expected,
   }));
-  const progressModeByKind = { numbers: "numbers", "guess-word": "guess-word", math: "math" };
-  const correctAnswers = task.answers.filter((answer) => answer.correct).length;
+  const progressModeByKind = { numbers: "numbers", "guess-word": "guess-word", math: "math", words: "words", balda: "balda" };
   const elapsedSec = task.startedAt ? (Date.now() - task.startedAt) / 1000 : 0;
 
   state.assessment.results.push({
@@ -2006,8 +2188,24 @@ function finishAssessmentRoundTask(task) {
   runNextAssessmentTask();
 }
 
+function isRepeatAssessment() {
+  return Boolean(
+    dailyTrainingPlan?.assessmentCompleted
+    || hasPreviousAssessment
+    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()),
+  );
+}
+
+function getAssessmentDifficulty(kind, repeatAssessment = isRepeatAssessment()) {
+  if (!repeatAssessment) return "medium";
+  const template = trainingPlanTemplateSets.flat().find((task) => task.assessmentKind === kind);
+  const planTask = dailyTrainingPlan?.tasks?.find((task) => task.assessmentKind === kind);
+  return planTask?.planDifficulty || loadTrainingPlanDifficulties()[template?.exercise] || "medium";
+}
+
 function buildAssessmentQueue() {
-  const planDifficultyFor = (kind) => dailyTrainingPlan?.tasks?.find((task) => task.assessmentKind === kind)?.planDifficulty || "medium";
+  const repeatAssessment = isRepeatAssessment();
+  const planDifficultyFor = (kind) => getAssessmentDifficulty(kind, repeatAssessment);
   const numberDifficulty = planDifficultyFor("numbers");
   const guessDifficulty = planDifficultyFor("guess-word");
   const mathDifficulty = planDifficultyFor("math");
@@ -2025,7 +2223,7 @@ function buildAssessmentQueue() {
     expert: { operation: "mul", bounds: { min: 50, max: 99 } },
   };
   const guessWordHiddenPercent = { easy: 60, medium: 65, hard: 70 }[guessDifficulty] || 65;
-  return [
+  const firstRound = [
     {
       kind: "numbers",
       values: Array.from({ length: numberConfig.totalRounds }, () => generateDigits(numberConfig.digitsPerRound, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])),
@@ -2054,6 +2252,52 @@ function buildAssessmentQueue() {
       roundIndex: 0,
       answers: [],
       difficulty: mathDifficulty,
+      startedAt: null,
+    },
+  ];
+  if (!repeatAssessment) return firstRound;
+
+  const wordsDifficulty = planDifficultyFor("words");
+  const schulteDifficulty = planDifficultyFor("schulte");
+  const baldaDifficulty = planDifficultyFor("balda");
+  const wordSettings = {
+    easy: { count: 10, showSeconds: 5, complex: false },
+    medium: { count: 20, showSeconds: 4, complex: false },
+    hard: { count: 10, showSeconds: 3, complex: true },
+    expert: { count: 20, showSeconds: 2, complex: true },
+  }[wordsDifficulty] || { count: 20, showSeconds: 4, complex: false };
+  const wordPool = wordSettings.complex ? wordPoolRuComplex : wordPoolRuSimple;
+  const schulteSize = ({ easy: 4, medium: 5, hard: 6 })[schulteDifficulty] || 5;
+  const baldaLength = ({ easy: 5, medium: 4, hard: 3 })[baldaDifficulty] || 4;
+  const baldaChains = getPlayableBaldaChains(baldaLength);
+  return [...firstRound,
+    {
+      kind: "words",
+      words: shuffle(wordPool).slice(0, wordSettings.count),
+      revealedCount: 0,
+      showSeconds: wordSettings.showSeconds,
+      answers: [],
+      difficulty: wordsDifficulty,
+      passThreshold: Math.ceil(wordSettings.count * 0.7),
+      startedAt: null,
+    },
+    {
+      kind: "schulte",
+      size: schulteSize,
+      useLetters: true,
+      symbolMode: "mixed",
+      values: shuffle(Array.from({ length: schulteSize * schulteSize }, (_, index) => index + 1)),
+      nextValue: 1,
+      errors: 0,
+      difficulty: schulteDifficulty,
+      startedAt: null,
+    },
+    {
+      kind: "balda",
+      chain: [...baldaChains[randomInt(0, baldaChains.length - 1)]],
+      stepIndex: 0,
+      answers: [],
+      difficulty: baldaDifficulty,
       startedAt: null,
     },
   ];
@@ -2104,7 +2348,11 @@ function runNextAssessmentTask() {
 
   const task = state.assessment.queue[state.assessment.currentIndex];
   state.assessment.currentTask = task;
-  assessmentAnswer.inputMode = task.kind === "guess-word" ? "text" : "numeric";
+  assessmentAnswer.inputMode = ["guess-word", "balda"].includes(task.kind) ? "text" : "numeric";
+  assessmentAnswer.hidden = ["words", "balda"].includes(task.kind);
+  assessmentAnswer.required = !["words", "balda"].includes(task.kind);
+  assessmentWordsAnswer.hidden = task.kind !== "words";
+  assessmentWordsAnswer.required = task.kind === "words";
   assessmentPanelEl.className = assessmentPanelEl.className.replace(/\bassessment-mode-\S+/g, "");
   assessmentPanelEl.classList.add(`assessment-mode-${task.kind}`);
   state.assessment.phase = "tutorial";
@@ -2118,6 +2366,7 @@ function runNextAssessmentTask() {
   assessmentTutorialStartBtn.textContent = "Начать упражнение";
   renderAssessmentTutorial(task);
   assessmentForm.classList.toggle("is-math-task", task.kind === "math");
+  assessmentForm.classList.toggle("is-balda-task", task.kind === "balda");
   assessmentSummaryEl.hidden = true;
   updateAssessmentStats();
   syncAssessmentControls();
@@ -2128,6 +2377,9 @@ function renderAssessmentTutorial(task) {
     numbers: ["#num-help ol li:nth-child(2)", "#num-help ol li:nth-child(3)"],
     "guess-word": ["#guess-word-panel .exercise-help ol li:last-child"],
     math: ["#math-help ol li:last-child"],
+    words: ["#word-help ol li:nth-child(2)", "#word-help ol li:nth-child(3)"],
+    schulte: ["#schulte-help ol li:nth-child(2)", "#schulte-help ol li:nth-child(3)"],
+    balda: ["#balda-help ol li:nth-child(2)", "#balda-help ol li:nth-child(3)"],
   };
   const instructions = (selectorsByKind[task.kind] || [])
     .map((selector) => document.querySelector(selector)?.textContent.trim())
@@ -2146,13 +2398,16 @@ function beginAssessmentTask() {
   assessmentTutorialEl.hidden = true;
   assessmentTaskEl.hidden = false;
   assessmentForm.hidden = false;
-  state.assessment.phase = task.kind === "math" ? "answering" : "showing";
+  state.assessment.phase = ["math", "balda"].includes(task.kind) ? "answering" : "showing";
   task.startedAt = Date.now();
   setAssessmentStage(state.assessment.phase);
   updateAssessmentStats();
   if (task.kind === "math") presentAssessmentMathTask(task);
   if (task.kind === "numbers") presentAssessmentNumberTask(task);
   if (task.kind === "guess-word") presentAssessmentGuessWordTask(task);
+  if (task.kind === "words") presentAssessmentWordsTask(task);
+  if (task.kind === "schulte") presentAssessmentSchulteTask(task);
+  if (task.kind === "balda") presentAssessmentBaldaTask(task);
   syncAssessmentControls();
 }
 
@@ -2197,6 +2452,128 @@ async function presentAssessmentGuessWordTask(task) {
   syncAssessmentControls();
 }
 
+async function presentAssessmentWordsTask(task) {
+  clearAssessmentInputError();
+  const revealToken = state.assessment.revealToken;
+  assessmentTaskEl.classList.remove("assessment-balda-task", "guess-word-mask", "mono", "challenge-hint");
+  assessmentTaskEl.classList.add("words");
+  for (let index = 0; index < task.words.length; index += 1) {
+    if (!isCurrentAssessmentReveal(task, revealToken)) return;
+    task.revealedCount = index + 1;
+    assessmentTaskEl.textContent = task.words.slice(0, index + 1).join(" • ");
+    updateAssessmentStats();
+    await sleep(task.showSeconds * 1000);
+  }
+  if (!isCurrentAssessmentReveal(task, revealToken)) return;
+  state.assessment.phase = "answering";
+  assessmentTaskEl.textContent = "Показ завершён. Запиши слова, которые запомнил";
+  assessmentTaskEl.classList.remove("words");
+  assessmentTaskEl.classList.add("challenge-hint");
+  assessmentWordsAnswer.value = "";
+  assessmentWordsAnswer.focus();
+  syncAssessmentControls();
+}
+
+function presentAssessmentSchulteTask(task) {
+  state.assessment.phase = "interacting";
+  assessmentTaskEl.classList.remove("challenge-hint", "mono", "words", "assessment-balda-task", "guess-word-mask");
+  assessmentTaskEl.replaceChildren();
+  const next = document.createElement("div");
+  next.className = "exam-schulte-next";
+  next.textContent = `Следующий символ: ${formatExamSchulteValue(task.nextValue, task.useLetters, task.symbolMode)}`;
+  const board = document.createElement("div");
+  board.className = "schulte-board assessment-schulte-board";
+  board.dataset.size = String(task.size);
+  board.setAttribute("role", "grid");
+  board.setAttribute("aria-label", `Таблица Шульте ${task.size} на ${task.size}`);
+  task.values.forEach((value) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "schulte-cell";
+    button.dataset.value = String(value);
+    button.textContent = formatExamSchulteValue(value, task.useLetters, task.symbolMode);
+    button.addEventListener("click", () => handleAssessmentSchulteClick(button, task));
+    board.appendChild(button);
+  });
+  assessmentTaskEl.append(next, board);
+  syncAssessmentControls();
+}
+
+function handleAssessmentSchulteClick(button, task) {
+  if (!state.assessment.active || state.assessment.currentTask !== task || state.assessment.phase !== "interacting") return;
+  const value = Number(button.dataset.value);
+  if (value !== task.nextValue) {
+    task.errors += 1;
+    button.classList.add("is-wrong");
+    window.setTimeout(() => button.classList.remove("is-wrong"), 260);
+    return;
+  }
+  button.disabled = true;
+  button.classList.add("is-found");
+  task.nextValue += 1;
+  const next = assessmentTaskEl.querySelector(".exam-schulte-next");
+  if (next) next.textContent = task.nextValue <= task.size * task.size
+    ? `Следующий символ: ${formatExamSchulteValue(task.nextValue, task.useLetters, task.symbolMode)}`
+    : "Таблица пройдена";
+  if (task.nextValue > task.size * task.size) {
+    const correct = task.errors === 0;
+    finishAssessmentInteractiveTask(task, {
+      correct,
+      expected: "Таблица пройдена без ошибок",
+      actual: correct ? "Пройдена без ошибок" : `Ошибок: ${task.errors}`,
+      reviewRows: [{ expected: "Без ошибок", actual: String(task.errors), correct }],
+    });
+  }
+}
+
+function presentAssessmentBaldaTask(task) {
+  clearAssessmentInputError();
+  assessmentTaskEl.classList.remove("challenge-hint", "mono", "words", "guess-word-mask");
+  assessmentTaskEl.classList.add("assessment-balda-task");
+  assessmentTaskEl.innerHTML = `<p class="exam-balda-start-word">Начальное слово — ${escapeHtml(task.chain[0])}</p><div class="balda-ladder assessment-balda-ladder"></div>`;
+  renderAssessmentBaldaLadder(task);
+}
+
+function renderAssessmentBaldaLadder(task) {
+  const ladder = assessmentTaskEl.querySelector(".assessment-balda-ladder");
+  if (!ladder) return;
+  ladder.innerHTML = task.chain.slice(1).map((word, rowIndex) => {
+    const index = rowIndex + 1;
+    const completed = index <= task.stepIndex;
+    const current = index === task.stepIndex + 1;
+    const answer = task.answers[rowIndex];
+    const skipped = completed && answer && !answer.correct;
+    const value = completed ? (skipped ? word : answer?.actual || word) : "";
+    return `<div class="balda-row ${completed && !skipped ? "is-complete" : ""} ${skipped ? "is-skipped" : ""} ${current ? "is-current" : ""}">
+      <span class="balda-row-index">${index}</span>
+      <input class="balda-word-input assessment-balda-word-input" data-assessment-balda-step="${index}" form="assessment-form" type="text" maxlength="${word.length}" autocomplete="off" spellcheck="false" placeholder="Введи слово" value="${escapeHtml(value)}" ${current ? "" : "disabled"} aria-label="Слово для шага ${index}" />
+    </div>`;
+  }).join("");
+  ladder.querySelector(`[data-assessment-balda-step="${task.stepIndex + 1}"]`)?.focus();
+}
+
+function finishAssessmentInteractiveTask(task, result) {
+  const elapsedSec = task.startedAt ? (Date.now() - task.startedAt) / 1000 : 0;
+  state.assessment.results.push({
+    index: state.assessment.results.length + 1,
+    kind: task.kind,
+    prompt: getAssessmentTaskPrompt(task),
+    expected: result.expected,
+    actual: result.actual,
+    correct: result.correct,
+    reviewRows: result.reviewRows,
+  });
+  applyModeResult(task.kind, result.correct, {
+    difficulty: task.difficulty || "medium",
+    timeSec: elapsedSec,
+    source: "assessment",
+    count: result.correct ? 1 : 0,
+  });
+  if (result.correct) state.assessment.correctCount += 1;
+  state.assessment.phase = "transition";
+  runNextAssessmentTask();
+}
+
 function validateAssessmentTextInput(kind, value) {
   if (!value) return { valid: false, message: "Введи ответ в поле ввода" };
   if (kind === "math") {
@@ -2211,6 +2588,9 @@ function validateAssessmentTextInput(kind, value) {
   }
   if (kind === "guess-word" && !/^[а-яё]+$/i.test(value)) {
     return { valid: false, message: "Используй только русские буквы без пробелов, цифр и знаков." };
+  }
+  if (["words", "balda"].includes(kind) && !/^[а-яё\s,;'-]+$/i.test(value)) {
+    return { valid: false, message: "Используй русские слова без цифр и специальных символов." };
   }
   return { valid: true, message: "" };
 }
@@ -2227,13 +2607,30 @@ function showAssessmentInputError(message) {
 function clearAssessmentInputError() {
   assessmentFeedback.textContent = "";
   assessmentFeedback.className = "feedback";
-  assessmentAnswer.classList.remove("is-invalid");
-  assessmentAnswer.removeAttribute("aria-invalid");
+  [assessmentAnswer, assessmentWordsAnswer].forEach((field) => {
+    field.classList.remove("is-invalid");
+    field.removeAttribute("aria-invalid");
+  });
 }
 
 function skipAssessmentRound() {
   if (!state.assessment.active || !state.assessment.currentTask || state.assessment.phase === "transition") return;
   const task = state.assessment.currentTask;
+  if (task.kind === "balda") {
+    const expected = task.chain[task.stepIndex + 1];
+    task.answers.push({ expected, actual: "пропуск", correct: false });
+    if (task.stepIndex < task.chain.length - 2) {
+      task.stepIndex += 1;
+      assessmentFeedback.textContent = "";
+      assessmentFeedback.className = "feedback";
+      presentAssessmentBaldaTask(task);
+      updateAssessmentStats();
+      syncAssessmentControls();
+      return;
+    }
+    finishAssessmentRoundTask(task);
+    return;
+  }
   const expected = task.kind === "math"
     ? String(task.rounds[task.roundIndex].answer)
     : task.kind === "numbers"
@@ -2273,6 +2670,9 @@ function arraysEqual(left, right) {
 function getAssessmentTaskPrompt(task) {
   if (task.kind === "math") return `${task.rounds.length} примера`;
   if (task.kind === "numbers") return `${task.values.length} ряда`;
+  if (task.kind === "words") return `${task.words.length} слов`;
+  if (task.kind === "schulte") return `${task.size} × ${task.size}, числа и буквы`;
+  if (task.kind === "balda") return `Начальное слово: ${task.chain[0]}`;
   return "Упражнение";
 }
 
@@ -2282,13 +2682,21 @@ function finishAssessment() {
 
 function updateAssessmentModeCopy() {
   document.getElementById("assessment-title").textContent = "Оценка навыков";
-  document.getElementById("assessment-description").textContent = "Пройди три упражнения на память, внимание и мышление.";
+  const isRepeatAssessment = Boolean(
+    dailyTrainingPlan?.assessmentCompleted
+    || hasPreviousAssessment
+    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()),
+  );
+  const description = document.getElementById("assessment-description");
+  description.hidden = isRepeatAssessment;
+  if (!isRepeatAssessment) {
+    description.textContent = "Первичная оценка включает три упражнения: Числовой ряд, Угадай слово и Счёт в уме.";
+  }
   assessmentStopBtn.textContent = "Закончить оценку";
 }
 
 function finishInitialAssessment() {
   const previousScores = getPreviousAssessmentScoreSnapshot();
-  const hasPrevious = hasPreviousAssessment || Boolean(getAssessmentCompletionTime(window.mnemonicAuth?.getUser()));
   const results = state.assessment.results;
   const currentScores = getAssessmentScoreSnapshot(results);
   saveAssessmentCompletion(results);
@@ -2296,22 +2704,28 @@ function finishInitialAssessment() {
     math: { title: "Мышление", exercise: "Счёт в уме" },
     "guess-word": { title: "Внимание", exercise: "Угадай слово" },
     numbers: { title: "Память", exercise: "Числовой ряд" },
+    words: { title: "Память", exercise: "Запоминание слов" },
+    schulte: { title: "Внимание", exercise: "Таблицы Шульте" },
+    balda: { title: "Мышление", exercise: "Балда" },
   };
   const report = results.map((result) => {
     const rows = result.reviewRows || [];
     const correct = rows.filter((row) => row.correct).length;
     const total = rows.length;
-    const scoreClass = correct === total ? "is-correct" : "is-incorrect";
+    const scoreClass = result.correct ? "is-correct" : "is-incorrect";
     const indicators = rows.map((row) => `<span class="assessment-mark ${row.correct ? "is-correct" : "is-incorrect"}" aria-label="${row.correct ? "Верно" : "Неверно"}" title="${row.correct ? "Верно" : "Неверно"}"></span>`).join("");
     return `<article class="assessment-result-card"><div class="assessment-result-heading"><div><span>${labels[result.kind]?.exercise || "Упражнение"}</span><h3>${labels[result.kind]?.title || "Навык"}</h3></div><strong class="${scoreClass}">${correct} из ${total}</strong></div><div class="assessment-score-track" role="img" aria-label="Верно: ${correct} из ${total}; неверно: ${total - correct} из ${total}">${indicators}</div></article>`;
   }).join("");
 
-  const comparison = previousScores && Object.keys(previousScores).length
-    ? `<section class="assessment-comparison" aria-labelledby="assessment-comparison-title"><div class="assessment-comparison-heading"><h3 id="assessment-comparison-title">Динамика результатов</h3></div><div class="assessment-comparison-list">${["numbers", "guess-word", "math"].map((kind) => {
+  const comparisonKinds = ["numbers", "guess-word", "math", "words", "schulte", "balda"].filter((kind) => (
+    currentScores[kind] && Number(currentScores[kind].total) > 0
+    && previousScores?.[kind] && Number(previousScores[kind].total) > 0
+  ));
+  const comparison = comparisonKinds.length
+    ? `<section class="assessment-comparison" aria-labelledby="assessment-comparison-title"><div class="assessment-comparison-heading"><h3 id="assessment-comparison-title">Динамика результатов</h3></div><div class="assessment-comparison-list">${comparisonKinds.map((kind) => {
       const label = labels[kind];
       const current = currentScores[kind];
       const previous = previousScores[kind];
-      if (!current || !previous?.total) return "";
       const delta = current.correct - previous.correct;
       const deltaText = delta > 0 ? `+${delta}` : delta < 0 ? `−${Math.abs(delta)}` : "+0";
       const deltaClass = delta >= 0 ? "is-up" : "is-down";
@@ -2320,17 +2734,33 @@ function finishInitialAssessment() {
     : "";
 
   const previousPlan = dailyTrainingPlan;
-  const nextPlan = createDailyTrainingPlan(results);
+  const difficultyByExercise = loadTrainingPlanDifficulties();
+  const resultByKind = Object.fromEntries(results.map((result) => [result.kind, result]));
+  const allPlanTasks = trainingPlanTemplateSets.flat();
+  const difficultyUpdates = allPlanTasks.map((template) => {
+    const previousTask = previousPlan?.tasks?.find((task) => task.exercise === template.exercise);
+    const from = previousTask?.planDifficulty || difficultyByExercise[template.exercise] || "medium";
+    const result = resultByKind[template.assessmentKind];
+    const levels = getTrainingPlanDifficultyLevels(template.exercise);
+    const currentIndex = Math.max(0, levels.indexOf(from));
+    const nextIndex = result
+      ? result.correct ? Math.min(currentIndex + 1, levels.length - 1) : Math.max(currentIndex - 1, 0)
+      : currentIndex;
+    const to = levels[nextIndex] || "medium";
+    if (result) saveTrainingPlanDifficulty(template.exercise, to);
+    return { ...template, previousDifficulty: from, planDifficulty: to, changed: from !== to };
+  });
+  trainingPlanTemplates = trainingPlanTemplateSets[0];
+  const nextPlan = createDailyTrainingPlan();
+  nextPlan.setIndex = 0;
+  nextPlan.assessmentCompleted = true;
   nextPlan.completedSets = [];
   nextPlan.assessmentCycleCompleted = false;
   nextPlan.completedAt = null;
+  // A new assessment creates a fresh plan for today. The old round only
+  // becomes "yesterday" after this new plan is completed and advanced.
+  nextPlan.previousPlan = null;
   nextPlan.tasks = nextPlan.tasks.map((task) => ({ ...task, done: false, passed: undefined }));
-  const difficultyUpdates = nextPlan.tasks.map((task) => {
-    const previous = previousPlan?.tasks?.find((item) => item.assessmentKind === task.assessmentKind || item.exercise === task.exercise);
-    const from = previous?.planDifficulty || "medium";
-    const to = task.planDifficulty || "medium";
-    return { ...task, previousDifficulty: from, changed: from !== to };
-  });
   const difficultyRank = { easy: 0, medium: 1, hard: 2, expert: 3 };
   const difficultySummary = `<section class="assessment-plan-impact" aria-labelledby="assessment-plan-impact-title"><div><h3 id="assessment-plan-impact-title">Твой персональный план</h3><p>Составлен на основе твоих обновленных результатов</p></div><ul>${difficultyUpdates.map((task) => {
     const fromRank = difficultyRank[task.previousDifficulty] ?? 1;
@@ -2345,16 +2775,12 @@ function finishInitialAssessment() {
   state.assessment.currentTask = null;
   state.assessment.phase = "done";
   dailyTrainingPlan = nextPlan;
+  trainingPlanView = "today";
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
   syncAssessmentAccess();
-  const historyNote = previousScores
-    ? "Оценка завершена. Сравни результаты с прошлым разом и посмотри, как обновился план тренировок."
-    : hasPrevious
-      ? "Оценка завершена. Предыдущие результаты были сохранены без разбивки по упражнениям, поэтому сравнение начнётся со следующей оценки."
-      : "Первичная оценка завершена. Возвращайся через 2 минуты и оцени свои навыки снова.";
   assessmentSummaryEl.className = "assessment-summary assessment-summary-stack";
-  assessmentSummaryEl.innerHTML = `<section class="assessment-results-block"><div class="assessment-summary-head"><h3>Твои результаты</h3><p>${historyNote}</p></div><div class="assessment-result-list">${report}</div></section>${comparison ? `<hr class="assessment-summary-divider" />${comparison}<hr class="assessment-summary-divider" />` : `<hr class="assessment-summary-divider" />`}${difficultySummary}<button type="button" class="assessment-back-button" id="assessment-back">Перейти к плану</button>`;
+  assessmentSummaryEl.innerHTML = `<section class="assessment-results-block"><div class="assessment-summary-head"><h3>Твои результаты</h3></div><div class="assessment-result-list">${report}</div></section>${comparison ? `<hr class="assessment-summary-divider" />${comparison}<hr class="assessment-summary-divider" />` : `<hr class="assessment-summary-divider" />`}${difficultySummary}<button type="button" class="assessment-back-button" id="assessment-back">Перейти к плану</button>`;
   previousAssessmentScores = currentScores;
   hasPreviousAssessment = true;
   assessmentSummaryEl.hidden = false;
@@ -2405,19 +2831,24 @@ function stopAssessmentExercise(options = {}) {
 }
 
 function updateAssessmentStats() {
-  const defaultTotal = 3;
+  const defaultTotal = dailyTrainingPlan?.assessmentCompleted
+    || hasPreviousAssessment
+    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()) ? 6 : 3;
   const totalTasks = state.assessment.queue.length || defaultTotal;
   const currentTaskNumber = state.assessment.currentTask
     ? state.assessment.currentIndex + 1
     : state.assessment.phase === "done"
       ? totalTasks
       : 0;
-  const modeLabels = { math: "Счёт в уме", numbers: "Числовой ряд", "guess-word": "Угадай слово" };
+  const modeLabels = {
+    math: "Счёт в уме", numbers: "Числовой ряд", "guess-word": "Угадай слово",
+    words: "Запоминание слов", schulte: "Таблицы Шульте", balda: "Балда",
+  };
   const modeLabel = modeLabels[state.assessment.currentTask?.kind] || "Упражнение";
   assessmentCurrentExerciseEl.innerHTML = state.assessment.currentTask
     ? `<span>Упражнение ${currentTaskNumber} из ${totalTasks} — ${modeLabel}</span>`
     : "";
-  assessmentProgressEl.hidden = state.assessment.phase === "tutorial" || !["math", "numbers"].includes(state.assessment.currentTask?.kind);
+  assessmentProgressEl.hidden = state.assessment.phase === "tutorial" || !["math", "numbers", "guess-word", "words"].includes(state.assessment.currentTask?.kind);
   if (state.assessment.currentTask?.kind === "math") {
     assessmentProgressEl.textContent = `Пример: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.rounds.length}`;
     return;
@@ -2430,6 +2861,11 @@ function updateAssessmentStats() {
     assessmentProgressEl.hidden = state.assessment.phase === "tutorial";
     const progressLabel = "Слово";
     assessmentProgressEl.textContent = `${progressLabel}: ${state.assessment.currentTask.roundIndex + 1}/${state.assessment.currentTask.words.length}`;
+    return;
+  }
+  if (state.assessment.currentTask?.kind === "words") {
+    assessmentProgressEl.hidden = state.assessment.phase === "tutorial";
+    assessmentProgressEl.textContent = `Показ слов: ${state.assessment.currentTask.revealedCount || 0}/${state.assessment.currentTask.words.length}`;
     return;
   }
   const mathRound = state.assessment.currentTask?.kind === "math"
@@ -2446,25 +2882,33 @@ function syncAssessmentControls() {
     && state.assessment.phase === "answering"
     && Boolean(state.assessment.currentTask);
   const taskKind = state.assessment.currentTask?.kind;
-  const canSkipRound = ["math", "numbers", "guess-word"].includes(taskKind);
+  const canSkipRound = ["math", "numbers", "guess-word", "balda"].includes(taskKind);
   const currentTask = state.assessment.currentTask;
   const taskRounds = currentTask?.rounds || currentTask?.values || currentTask?.words || [];
-  const isFinalRound = taskRounds.length > 0 && currentTask.roundIndex >= taskRounds.length - 1;
-  assessmentSubmitBtn.textContent = isFinalRound ? "Проверить" : "Дальше";
+  const isFinalRound = currentTask?.kind === "words"
+    || (currentTask?.kind === "balda"
+      ? currentTask.stepIndex >= currentTask.chain.length - 2
+      : taskRounds.length > 0 && currentTask.roundIndex >= taskRounds.length - 1);
+  assessmentSubmitBtn.textContent = taskKind === "balda" ? "Дальше" : isFinalRound ? "Проверить" : "Дальше";
   assessmentSkipRoundBtn.hidden = !canSkipRound;
   assessmentSkipRoundBtn.textContent = "Пропустить";
-  const hasAnswer = Boolean(assessmentAnswer.value.trim());
+  const answerField = getAssessmentAnswerField();
+  const hasAnswer = Boolean(answerField?.value.trim());
   assessmentSubmitBtn.disabled = !readyForAnswer || !hasAnswer;
   assessmentSkipRoundBtn.disabled = !state.assessment.active
     || !canSkipRound
-    || state.assessment.phase === "transition";
+    || state.assessment.phase === "transition"
+    || (taskKind === "numbers" && state.assessment.phase !== "answering");
   assessmentStopBtn.disabled = !state.assessment.active;
-  assessmentAnswer.hidden = false;
-  assessmentAnswer.disabled = !readyForAnswer;
+  assessmentAnswer.hidden = ["words", "balda"].includes(taskKind);
+  assessmentAnswer.disabled = !readyForAnswer || ["words", "balda"].includes(taskKind);
+  assessmentWordsAnswer.hidden = taskKind !== "words";
+  assessmentWordsAnswer.disabled = !readyForAnswer || taskKind !== "words";
   assessmentAnswer.inputMode = ["math", "numbers"].includes(taskKind) ? "numeric" : "text";
   if (["math", "numbers"].includes(taskKind)) assessmentAnswer.maxLength = 6;
   else assessmentAnswer.removeAttribute("maxlength");
-  assessmentAnswer.placeholder = taskKind === "numbers" ? "Введи ряд" : "Введи ответ";
+  assessmentAnswer.placeholder = taskKind === "numbers" ? "Введи ряд" : taskKind === "balda" ? "Введи слово" : "Введи ответ";
+  assessmentWordsAnswer.placeholder = "Введи слова через пробел или запятую";
 }
 
 function setAssessmentTaskPlaceholder(text) {
@@ -4943,8 +5387,13 @@ function syncWordControls() {
   wordLanguageEl.disabled = state.words.running;
   wordLevelEl.disabled = state.words.running;
   wordShowAllEl.disabled = state.words.running;
-  wordReadyBtn.hidden = state.words.phase !== "memorize";
-  wordReadyBtn.disabled = !state.words.running;
+  wordReadyBtn.hidden = !["memorize", "recall"].includes(state.words.phase);
+  const canFinishWordDisplay = wordShowAllEl.checked
+    || state.words.revealedCount >= state.words.targetCount;
+  wordReadyBtn.disabled = !state.words.running
+    || state.words.phase !== "memorize"
+    || !canFinishWordDisplay;
+  wordReadyBtn.textContent = "Готов";
   wordSubmitBtn.disabled = state.words.phase !== "recall" || !wordAnswer.value.trim();
   wordStopBtn.disabled = !state.words.running && !state.words.startedAt;
   wordAnswer.disabled = state.words.phase !== "recall";
@@ -6716,6 +7165,29 @@ function renderProgress() {
     valueEl.textContent = value;
     item.append(labelEl, valueEl);
     metricsEl.appendChild(item);
+  });
+
+  const assessmentLevelEl = document.getElementById("progress-assessment-level");
+  const assessmentLevelListEl = document.getElementById("progress-assessment-level-list");
+  assessmentLevelListEl.replaceChildren();
+  const repeatAssessment = isRepeatAssessment();
+  const assessmentTasks = trainingPlanTemplateSets.flat().filter((task) => (
+    repeatAssessment || trainingPlanTemplateSets[0].includes(task)
+  ));
+  const visibleAssessmentTasks = selectedMode === "all"
+    ? assessmentTasks
+    : assessmentTasks.filter((task) => task.progressMode === selectedMode);
+  assessmentLevelEl.hidden = visibleAssessmentTasks.length === 0;
+  visibleAssessmentTasks.forEach((task) => {
+    const row = document.createElement("div");
+    row.className = "progress-assessment-level-row";
+    const exercise = document.createElement("span");
+    exercise.textContent = task.details;
+    const difficulty = document.createElement("strong");
+    difficulty.textContent = trainingPlanDifficultyLabels[getAssessmentDifficulty(task.assessmentKind, repeatAssessment)]
+      || trainingPlanDifficultyLabels.medium;
+    row.append(exercise, difficulty);
+    assessmentLevelListEl.appendChild(row);
   });
 
   const recordsEl = document.getElementById("progress-records");
