@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261225-progress-assessment-level" />
+    <link rel="stylesheet" href="styles.css?v=20261228-leaderboard-status-bottom" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -826,6 +826,9 @@
         <div id="schulte-board-wrap" class="schulte-board-wrap" hidden>
           <div id="schulte-board" class="schulte-board" data-size="5" role="grid" aria-label="Таблица Шульте"></div>
         </div>
+        <div class="schulte-skip-next-row">
+          <button type="button" id="schulte-next-symbol" class="btn btn-ghost">Следующий символ</button>
+        </div>
         <button type="button" id="schulte-stop" class="btn btn-stop">Закончить упражнение</button>
         <div id="schulte-result" class="math-result schulte-result">
           <h3>Тренировка завершена</h3>
@@ -1032,6 +1035,16 @@
               <div id="progress-main-value" class="progress-main-value">0%</div>
               <p id="progress-main-label" class="progress-main-label">общая точность</p>
               <p id="progress-summary-note" class="progress-summary-note">Пока нет завершённых раундов</p>
+              <div class="progress-exercise-highlights" id="progress-exercise-highlights" hidden>
+                <div>
+                  <span>Лучшее время</span>
+                  <strong id="progress-exercise-best-time">--</strong>
+                </div>
+                <div>
+                  <span>Макс. сложность</span>
+                  <strong id="progress-exercise-max-difficulty">--</strong>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1073,15 +1086,15 @@
 
       <section class="panel" id="leaderboard-panel">
         <div class="panel-head"><h2>Таблица лидеров</h2><p>Лучшее время участников по выбранному упражнению и сложности.</p></div>
-        <div class="leaderboard-filters"><label>Упражнение<select id="leaderboard-exercise"><option value="all">Все упражнения</option><option value="math">Счёт в уме</option><option value="numbers">Числовой ряд</option><option value="words">Запоминание слов</option><option value="guess-word">Угадай слово</option><option value="what-word">Что за слово?</option><option value="balda">Балда</option><option value="attention">Детали на фото</option><option value="schulte">Таблицы Шульте</option></select></label><label>Сложность<select id="leaderboard-difficulty"><option value="all">Любая</option><option value="easy">Лёгкая</option><option value="medium">Средняя</option><option value="hard">Высокая</option><option value="expert">Экспертная</option><option value="unknown">Не указана</option></select></label></div>
+        <div class="leaderboard-filters"><label>Упражнение<select id="leaderboard-exercise"><option value="all">Все упражнения</option><option value="math">Счёт в уме</option><option value="numbers">Числовой ряд</option><option value="words">Запоминание слов</option><option value="guess-word">Угадай слово</option><option value="what-word">Что за слово?</option><option value="balda">Балда</option><option value="attention">Детали на фото</option><option value="schulte">Таблицы Шульте</option></select></label><label>Сложность<select id="leaderboard-difficulty"><option value="easy">Лёгкая</option><option value="medium">Средняя</option><option value="hard">Высокая</option><option value="expert">Экспертная</option></select></label></div>
         <div class="leaderboard-card">
-          <p id="leaderboard-status" class="feedback">Загружаю рейтинг…</p>
           <div class="leaderboard-table-wrap">
             <table class="leaderboard-table" aria-label="Лучшие результаты участников">
               <thead><tr><th scope="col">Место</th><th scope="col">Участник</th><th scope="col">Лучшее время</th></tr></thead>
               <tbody id="leaderboard-list"></tbody>
             </table>
           </div>
+          <p id="leaderboard-status" class="feedback leaderboard-status">Загружаю рейтинг…</p>
         </div>
       </section>
     </main>
@@ -1206,6 +1219,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261225-progress-assessment-level"></script>
+    <script src="app.js?v=20261228-assessment-results-copy"></script>
   </body>
 </html>

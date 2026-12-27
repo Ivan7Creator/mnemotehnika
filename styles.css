@@ -493,6 +493,7 @@ button.training-plan-day:disabled {
 }
 
 .training-plan-state-icon {
+  position: relative;
   display: grid;
   width: 28px;
   height: 28px;
@@ -565,6 +566,8 @@ button.training-plan-day:disabled {
 .training-plan-state-icon.is-failed::before,
 .training-plan-state-icon.is-failed::after {
   position: absolute;
+  inset: 0;
+  margin: auto;
   width: 12px;
   height: 2px;
   border-radius: 2px;
@@ -651,9 +654,8 @@ button.training-plan-day:disabled {
   border: 0;
   border-radius: 999px;
   color: #fff;
-  background: #287653;
+  background: linear-gradient(140deg, var(--accent), #d17340);
   font: inherit;
-  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -668,7 +670,7 @@ button.training-plan-day:disabled {
 }
 
 .training-plan-profile-button:hover {
-  background: #216447;
+  filter: brightness(0.96);
 }
 
 .training-plan-footnote {
@@ -986,10 +988,10 @@ button.training-plan-day:disabled {
 .assessment-difficulty-transition .is-lower { color: var(--accent); }
 .assessment-difficulty-transition .is-higher { color: var(--accent-2); }
 
-.assessment-result-heading > strong.is-correct { color: var(--accent-2); }
-.assessment-result-heading > strong.is-incorrect { color: var(--accent); }
-.assessment-mark { background: var(--accent); }
-.assessment-mark.is-correct { background: var(--accent-2); }
+.assessment-results-block .assessment-result-heading > strong.is-correct { color: #5d897f; }
+.assessment-results-block .assessment-result-heading > strong.is-incorrect { color: #cb765e; }
+.assessment-results-block .assessment-mark { background: #cb765e; }
+.assessment-results-block .assessment-mark.is-correct { background: #5d897f; }
 
 @media (max-width: 520px) {
   .assessment-comparison,
@@ -1005,11 +1007,11 @@ button.training-plan-day:disabled {
   flex: 1;
   height: 8px;
   border-radius: 99px;
-  background: var(--accent);
+  background: #cb765e;
 }
 
 .assessment-mark.is-correct {
-  background: var(--accent-2);
+  background: #5d897f;
 }
 
 .assessment-back-button {
@@ -3185,6 +3187,7 @@ label {
 }
 
 #schulte-panel.schulte-stage-prep .schulte-metrics,
+#schulte-panel.schulte-stage-prep .schulte-skip-next-row,
 #schulte-panel.schulte-stage-prep #schulte-next,
 #schulte-panel.schulte-stage-prep #schulte-board-wrap,
 #schulte-panel.schulte-stage-prep #schulte-stop,
@@ -3198,6 +3201,7 @@ label {
 #schulte-panel.schulte-stage-result .schulte-action-controls,
 #schulte-panel.schulte-stage-result .schulte-help,
 #schulte-panel.schulte-stage-result .schulte-metrics,
+#schulte-panel.schulte-stage-result .schulte-skip-next-row,
 #schulte-panel.schulte-stage-result #schulte-next,
 #schulte-panel.schulte-stage-result #schulte-board-wrap,
 #schulte-panel.schulte-stage-result #schulte-stop {
@@ -3462,6 +3466,12 @@ label {
   width: min(100%, 560px);
 }
 
+.assessment-schulte-next-symbol {
+  display: block;
+  width: 100%;
+  margin: 0.75rem auto 0;
+}
+
 #assessment-panel.assessment-mode-schulte #assessment-answer,
 #assessment-panel.assessment-mode-schulte #assessment-words-answer,
 #assessment-panel.assessment-mode-schulte #assessment-submit {
@@ -3523,18 +3533,44 @@ label {
 }
 
 .leaderboard-card { overflow: hidden; padding: 1rem; border: 1px solid rgba(32, 26, 23, 0.1); border-radius: 20px; background: rgba(255, 255, 255, 0.62); }
-.leaderboard-card .feedback:empty { display: none; }
-.leaderboard-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.leaderboard-status {
+  margin: 1rem 0 0;
+  color: rgba(32, 26, 23, 0.64);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.leaderboard-status:empty { display: none; }
+.leaderboard-filters { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 1rem; margin-bottom: 1rem; }
 .leaderboard-filters label { display: grid; gap: 0.4rem; font-weight: 400; text-align: center; }
-.leaderboard-filters select { width: 100%; }
+.leaderboard-filters select { width: 100%; min-width: 0; }
 .leaderboard-table-wrap { overflow-x: auto; }
-.leaderboard-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
-.leaderboard-table th { padding: 0.8rem 1rem; color: rgba(32, 26, 23, 0.62); font-size: 0.82rem; font-weight: 700; }
+.leaderboard-table { width: 100%; border-collapse: separate; border-spacing: 0 0.55rem; text-align: left; }
+.leaderboard-table thead th {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid rgba(32, 26, 23, 0.1);
+  border-bottom: 1px solid rgba(32, 26, 23, 0.1);
+  color: rgba(32, 26, 23, 0.66);
+  background: linear-gradient(135deg, rgba(248, 242, 230, 0.92), rgba(237, 245, 239, 0.88));
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+}
+.leaderboard-table thead th:first-child { border-left: 1px solid rgba(32, 26, 23, 0.1); border-radius: 12px 0 0 12px; }
+.leaderboard-table thead th:last-child { border-right: 1px solid rgba(32, 26, 23, 0.1); border-radius: 0 12px 12px 0; }
 .leaderboard-table th:first-child,
 .leaderboard-rank-cell { width: 4.5rem; text-align: center; }
-.leaderboard-table th:last-child { text-align: right; }
-.leaderboard-table td { padding: 0.9rem 1rem; border-top: 1px solid rgba(32, 26, 23, 0.08); background: rgba(255, 255, 255, 0.56); }
-.leaderboard-table tbody tr:first-child td { border-top-color: transparent; }
+.leaderboard-table td { padding: 0.9rem 1rem; background: rgba(255, 255, 255, 0.56); }
+.leaderboard-table tbody td:first-child {
+  border: 1px solid rgba(32, 26, 23, 0.1);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+}
+.leaderboard-table tbody td:last-child {
+  border: 1px solid rgba(32, 26, 23, 0.1);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+}
 .leaderboard-name { width: 55%; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .leaderboard-time { color: var(--accent-2, #2a6f63); font-size: 1.05rem; font-weight: 800; text-align: right; white-space: nowrap; }
 .leaderboard-cup { display: inline-grid; width: 2rem; height: 2rem; place-items: center; }
@@ -3545,6 +3581,14 @@ label {
 .leaderboard-place-1 td { background: linear-gradient(90deg, rgba(255, 239, 191, 0.62), rgba(255, 255, 255, 0.72)); }
 .leaderboard-place-2 td { background: linear-gradient(90deg, rgba(225, 232, 239, 0.62), rgba(255, 255, 255, 0.72)); }
 .leaderboard-place-3 td { background: linear-gradient(90deg, rgba(244, 224, 207, 0.62), rgba(255, 255, 255, 0.72)); }
+
+@media (max-width: 520px) {
+  .leaderboard-filters { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 0.65rem; }
+  .leaderboard-filters select { padding-right: 2.25rem; font-size: 0.92rem; }
+  .leaderboard-card { padding: 0.65rem; }
+  .leaderboard-table thead th,
+  .leaderboard-table td { padding-right: 0.55rem; padding-left: 0.55rem; }
+}
 
 input[aria-invalid="true"] {
   border-color: #b94732;
@@ -3667,6 +3711,16 @@ textarea[aria-invalid="true"] {
 
 .schulte-board-wrap {
   margin-top: 1rem;
+}
+
+.schulte-skip-next-row {
+  display: grid;
+  width: 100%;
+  margin: 0.75rem 0 0;
+}
+
+.schulte-skip-next-row .btn {
+  width: 100%;
 }
 
 .schulte-board {
@@ -4472,6 +4526,39 @@ textarea[aria-invalid="true"] {
   font-weight: 700;
 }
 
+.progress-exercise-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: min(100%, 28rem);
+  margin: 0.85rem auto 0;
+}
+
+.progress-exercise-highlights[hidden] {
+  display: none;
+}
+
+.progress-exercise-highlights > div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(32, 26, 23, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.progress-exercise-highlights span {
+  color: rgba(32, 26, 23, 0.62);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.progress-exercise-highlights strong {
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1rem;
+}
+
 .progress-main-value {
   margin-top: 0.15rem;
   font-family: "Space Grotesk", sans-serif;
@@ -4554,7 +4641,7 @@ textarea[aria-invalid="true"] {
 
 .progress-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem;
   margin-top: 1rem;
 }
@@ -4674,13 +4761,18 @@ textarea[aria-invalid="true"] {
   display: grid;
   gap: 0.6rem;
   margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.62);
 }
 
 .exercise-compare-title {
   margin: 0 0 0.15rem;
-  color: rgba(32, 26, 23, 0.72);
-  font-size: 1.05rem;
-  text-align: center;
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.15rem;
+  text-align: left;
 }
 
 .exercise-row {
@@ -5356,6 +5448,7 @@ textarea[aria-invalid="true"] {
 }
 
 #schulte-panel.schulte-stage-prep .schulte-metrics,
+#schulte-panel.schulte-stage-prep .schulte-skip-next-row,
 #schulte-panel.schulte-stage-prep #schulte-next,
 #schulte-panel.schulte-stage-prep #schulte-board-wrap,
 #schulte-panel.schulte-stage-prep #schulte-stop,
@@ -5369,6 +5462,7 @@ textarea[aria-invalid="true"] {
 #schulte-panel.schulte-stage-result .schulte-action-controls,
 #schulte-panel.schulte-stage-result .schulte-help,
 #schulte-panel.schulte-stage-result .schulte-metrics,
+#schulte-panel.schulte-stage-result .schulte-skip-next-row,
 #schulte-panel.schulte-stage-result #schulte-next,
 #schulte-panel.schulte-stage-result #schulte-board-wrap,
 #schulte-panel.schulte-stage-result #schulte-stop {
@@ -6240,6 +6334,10 @@ textarea {
   background: var(--line);
 }
 
+#schulte-panel .btn-stop::before {
+  top: -0.8rem;
+}
+
 .challenge {
   margin: 1rem 0;
   min-height: 60px;
@@ -6991,12 +7089,15 @@ textarea {
 #schulte-difficulty,
 #schulte-symbol-mode,
 #balda-difficulty,
-#exam-difficulty {
+#exam-difficulty,
+#progress-mode,
+#leaderboard-exercise,
+#leaderboard-difficulty {
   appearance: none;
-  padding-right: 0.8rem;
+  padding-right: 2.5rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%236b6763' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.8rem center;
+  background-position: right 1rem center;
   background-size: 1rem;
 }
 
@@ -7071,7 +7172,10 @@ textarea {
 #schulte-difficulty,
 #schulte-symbol-mode,
 #balda-difficulty,
-#exam-difficulty {
+#exam-difficulty,
+#progress-mode,
+#leaderboard-exercise,
+#leaderboard-difficulty {
   -webkit-appearance: none !important;
   appearance: none !important;
   color-scheme: light;
