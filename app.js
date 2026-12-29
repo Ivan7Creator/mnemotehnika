@@ -2717,7 +2717,7 @@ function updateAssessmentModeCopy() {
   const description = document.getElementById("assessment-description");
   description.hidden = isRepeatAssessment;
   if (!isRepeatAssessment) {
-    description.textContent = "Первичная оценка включает три упражнения: Числовой ряд, Угадай слово и Счёт в уме.";
+    description.textContent = "Пройди упражнения на память, внимание и мышление.";
   }
   assessmentStopBtn.textContent = "Закончить оценку";
 }
