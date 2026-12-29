@@ -3468,8 +3468,13 @@ label {
 
 .assessment-schulte-next-symbol {
   display: block;
+  grid-column: 1 / -1;
   width: 100%;
   margin: 0.75rem auto 0;
+}
+
+#assessment-panel:not(.assessment-mode-schulte) .assessment-schulte-next-symbol {
+  display: none;
 }
 
 #assessment-panel.assessment-mode-schulte #assessment-answer,

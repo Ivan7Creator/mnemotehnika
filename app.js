@@ -2504,7 +2504,9 @@ function presentAssessmentSchulteTask(task) {
   nextSymbolButton.className = "btn btn-ghost assessment-schulte-next-symbol";
   nextSymbolButton.textContent = "Следующий символ";
   nextSymbolButton.addEventListener("click", () => skipToNextAssessmentSchulteSymbol(task, board));
-  assessmentTaskEl.append(next, board, nextSymbolButton);
+  assessmentTaskEl.append(next, board);
+  assessmentForm.querySelectorAll(".assessment-schulte-next-symbol").forEach((button) => button.remove());
+  assessmentForm.appendChild(nextSymbolButton);
   syncAssessmentControls();
 }
 
