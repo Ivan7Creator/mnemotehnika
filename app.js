@@ -2503,7 +2503,14 @@ function presentAssessmentSchulteTask(task) {
   nextSymbolButton.type = "button";
   nextSymbolButton.className = "btn btn-ghost assessment-schulte-next-symbol";
   nextSymbolButton.textContent = "Следующий символ";
-  nextSymbolButton.addEventListener("click", () => skipToNextAssessmentSchulteSymbol(task, board));
+  nextSymbolButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (nextSymbolButton.dataset.tapLocked === "true") return;
+    nextSymbolButton.dataset.tapLocked = "true";
+    window.setTimeout(() => { nextSymbolButton.dataset.tapLocked = "false"; }, 350);
+    skipToNextAssessmentSchulteSymbol(task, board);
+  });
   assessmentTaskEl.append(next, board);
   assessmentForm.querySelectorAll(".assessment-schulte-next-symbol").forEach((button) => button.remove());
   assessmentForm.appendChild(nextSymbolButton);

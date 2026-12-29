@@ -3471,6 +3471,9 @@ label {
   grid-column: 1 / -1;
   width: 100%;
   margin: 0.75rem auto 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 #assessment-panel:not(.assessment-mode-schulte) .assessment-schulte-next-symbol {
