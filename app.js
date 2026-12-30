@@ -763,13 +763,17 @@ function resetTrainingPlanAgainButtons() {
   });
 }
 
+function leaveTrainingPlanExercise() {
+  trainingPlanSession.active = false;
+  trainingPlanSession.currentExercise = null;
+  resetTrainingPlanAgainButtons();
+}
+
 function returnFromTrainingPlanExercise(mode) {
   if (!trainingPlanSession.active) return false;
   const currentTask = dailyTrainingPlan?.tasks.find((task) => task.exercise === trainingPlanSession.currentExercise);
   if (!currentTask || currentTask.progressMode !== mode || !currentTask.done) return false;
-  trainingPlanSession.active = false;
-  trainingPlanSession.currentExercise = null;
-  resetTrainingPlanAgainButtons();
+  leaveTrainingPlanExercise();
   returnToTrainingPlan();
   return true;
 }
@@ -803,7 +807,6 @@ function markTrainingPlanTaskComplete(mode, passed) {
   }
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
-  renderCognitiveProfile();
   syncAssessmentAccess();
 }
 
@@ -814,12 +817,13 @@ const cognitiveProfileDialog = document.getElementById("cognitive-profile-dialog
 const cognitiveSkillListEl = document.getElementById("cognitive-skill-list");
 const cognitiveDaysValueEl = document.getElementById("cognitive-days-value");
 const cognitiveTimeValueEl = document.getElementById("cognitive-time-value");
-const cognitiveChangeValueEl = document.getElementById("cognitive-change-value");
+const cognitiveRecentDaysValueEl = document.getElementById("cognitive-recent-days-value");
+let cognitiveTempoValueEls = {};
+let cognitiveTempoNoteEls = {};
 const cognitiveSkills = [
   { title: "Память", modes: ["numbers", "words", "memory"], color: "memory" },
   { title: "Мышление", modes: ["math", "balda", "what-word"], color: "thinking" },
   { title: "Внимание", modes: ["guess-word", "attention", "schulte"], color: "attention" },
-  { title: "Скорость обработки", modes: ["numbers", "words", "math", "guess-word", "what-word", "balda", "attention", "schulte"], color: "speed", speed: true },
 ];
 
 window.addEventListener("mnemonic-open-cognitive-profile", () => {
@@ -831,37 +835,108 @@ window.addEventListener("mnemonic-auth-changed", (event) => {
 });
 document.getElementById("cognitive-profile-close").addEventListener("click", () => cognitiveProfileDialog.close());
 
+function setCognitiveStatHelp(button, expanded) {
+  button.setAttribute("aria-expanded", String(expanded));
+  document.getElementById(button.getAttribute("aria-controls")).hidden = !expanded;
+}
+
+function closeCognitiveStatHelp() {
+  const button = cognitiveProfileDialog.querySelector('.cognitive-stat-help[aria-expanded="true"]');
+  if (button) setCognitiveStatHelp(button, false);
+  return button;
+}
+
+cognitiveProfileDialog.addEventListener("click", (event) => {
+  if (event.target.closest(".cognitive-stat-tip")) return;
+  const button = event.target.closest(".cognitive-stat-help");
+  const previous = closeCognitiveStatHelp();
+  if (button && button !== previous) setCognitiveStatHelp(button, true);
+});
+cognitiveProfileDialog.addEventListener("cancel", (event) => {
+  const button = closeCognitiveStatHelp();
+  if (!button) return;
+  event.preventDefault();
+  button.focus();
+});
+cognitiveProfileDialog.addEventListener("close", closeCognitiveStatHelp);
+
 function renderCognitiveProfile() {
   if (!cognitiveSkillListEl) return;
   cognitiveSkillListEl.innerHTML = cognitiveSkills.map((skill) => {
     const totals = skill.modes.reduce((sum, mode) => ({
-      attempts: sum.attempts + (state.progress[mode]?.attempts || 0),
-      correct: sum.correct + (state.progress[mode]?.correct || 0),
+      attempts: sum.attempts + (state.progress[mode]?.training?.attempts || 0),
+      correct: sum.correct + (state.progress[mode]?.training?.correct || 0),
     }), { attempts: 0, correct: 0 });
     const accuracy = totals.attempts ? Math.round((totals.correct / totals.attempts) * 100) : 0;
     const stats = totals.attempts
       ? `Верно ${totals.correct} из ${totals.attempts} · попыток ${totals.attempts}`
       : "Пока нет завершённых попыток";
-    const score = skill.speed ? getCognitiveSpeedScore(skill.modes) : accuracy;
-    const accuracyLabel = totals.attempts ? `${score}%` : "Нет данных";
+    const accuracyLabel = totals.attempts ? `${accuracy}%` : "Нет данных";
     return `<article class="cognitive-skill-card">
       <div class="cognitive-skill-heading"><h3>${skill.title}</h3><strong>${accuracyLabel}</strong></div>
-      <div class="cognitive-progress-track ${skill.color}" role="progressbar" aria-label="${skill.speed ? "Показатель скорости обработки" : `Точность навыка ${skill.title}`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><span style="width:${score}%"></span></div>
+      <div class="cognitive-progress-track ${skill.color}" role="progressbar" aria-label="Точность навыка ${skill.title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${accuracy}"><span style="width:${accuracy}%"></span></div>
       <p class="cognitive-skill-foot">${stats}</p>
+      <div class="cognitive-tempo-inline ${skill.color}">
+        <div class="cognitive-tempo-heading"><span>Скорость выполнения</span><strong id="cognitive-tempo-${skill.color}" hidden></strong></div>
+        <p class="cognitive-skill-foot" id="cognitive-tempo-note-${skill.color}" hidden>Пока недостаточно статистики для просчёта</p>
+      </div>
     </article>`;
   }).join("");
+  cognitiveTempoValueEls = Object.fromEntries(cognitiveSkills.map((skill) => [skill.color, document.getElementById(`cognitive-tempo-${skill.color}`)]));
+  cognitiveTempoNoteEls = Object.fromEntries(cognitiveSkills.map((skill) => [skill.color, document.getElementById(`cognitive-tempo-note-${skill.color}`)]));
   void loadCognitiveActivityHistory();
 }
 
-function getCognitiveSpeedScore(modes) {
-  const records = modes.flatMap((mode) => {
-    const bucket = state.progress[mode];
-    const best = Number(bucket?.bestTimeSec);
-    return Number.isFinite(best) && best > 0 ? [best] : [];
+function getCognitiveTempoChange(rows, allowedModes) {
+  const groups = new Map();
+  rows.forEach((row) => {
+    const mode = row.exercise || row.mode;
+    const score = row.score && typeof row.score === "object" ? row.score : {};
+    const timeSec = Number(score.timeSec ?? row.timeSec);
+    const difficulty = score.difficulty || row.difficulty;
+    const at = Date.parse(row.created_at || row.at);
+    if (!allowedModes.includes(mode) || row.success !== true || row.source === "assessment" || score.source === "assessment"
+      || !Number.isFinite(timeSec) || timeSec <= 0 || !difficulty || !Number.isFinite(at)) return;
+    const key = `${mode}:${difficulty}`;
+    if (!groups.has(key)) groups.set(key, { mode, rows: [] });
+    groups.get(key).rows.push({ timeSec, at });
   });
-  if (!records.length) return 0;
-  const best = Math.min(...records);
-  return Math.max(0, Math.min(100, Math.round(100 / (1 + best / 60))));
+
+  const median = (values) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  };
+  const changesByMode = new Map();
+  groups.forEach(({ mode, rows: attempts }) => {
+    attempts.sort((a, b) => a.at - b.at);
+    if (attempts.length < 10) return;
+    const firstMedian = median(attempts.slice(0, 5).map((attempt) => attempt.timeSec));
+    const latestMedian = median(attempts.slice(-5).map((attempt) => attempt.timeSec));
+    const change = ((firstMedian - latestMedian) / firstMedian) * 100;
+    if (!changesByMode.has(mode)) changesByMode.set(mode, []);
+    changesByMode.get(mode).push(change);
+  });
+  if (!changesByMode.size) return null;
+
+  const modeChanges = [...changesByMode.values()].map((changes) => changes.reduce((sum, change) => sum + change, 0) / changes.length);
+  return modeChanges.reduce((sum, change) => sum + change, 0) / modeChanges.length;
+}
+
+function renderCognitiveTempoSummary(rows) {
+  cognitiveSkills.forEach((skill) => {
+    const valueEl = cognitiveTempoValueEls[skill.color];
+    const noteEl = cognitiveTempoNoteEls[skill.color];
+    if (!valueEl || !noteEl) return;
+    const change = getCognitiveTempoChange(rows, skill.modes);
+    valueEl.hidden = change === null;
+    noteEl.hidden = change !== null;
+    if (change === null) return;
+    const roundedChange = Math.round(change);
+    valueEl.classList.toggle("is-positive", roundedChange > 0);
+    valueEl.classList.toggle("is-negative", roundedChange < 0);
+    valueEl.textContent = roundedChange > 0 ? `+${roundedChange}%` : `${roundedChange}%`;
+  });
 }
 
 function formatCognitiveTrainingTime(seconds) {
@@ -872,40 +947,31 @@ function formatCognitiveTrainingTime(seconds) {
 
 function renderCognitiveActivitySummary(attemptRows = null) {
   const rows = attemptRows || state.progress.sessions;
+  renderCognitiveTempoSummary(rows);
   const trainingModes = new Set(cognitiveSkills.flatMap((skill) => skill.modes));
   const dated = rows.filter((row) => trainingModes.has(row.exercise || row.mode)
     && row.score?.source !== "assessment"
     && Number.isFinite(Date.parse(row.created_at || row.at)));
-  const days = new Set(dated.map((row) => {
-    const date = new Date(row.created_at || row.at);
-    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-  })).size;
-  const seconds = dated.reduce((sum, row) => sum + Math.max(0, Number(row.score?.timeSec ?? row.timeSec) || 0), 0);
-  cognitiveDaysValueEl.textContent = String(days);
+  const planAttempts = dated.filter((row) => row.score?.status !== "stopped"
+    && (row.score?.trainingPlan === true || row.trainingPlan === true));
+  const planDays = new Set(planAttempts
+    .filter((row) => row.success === true)
+    .map((row) => trainingPlanDateKey(new Date(row.created_at || row.at))));
+  const seconds = planAttempts.reduce((sum, row) => {
+    const timeSec = Number(row.score?.timeSec ?? row.timeSec);
+    return Number.isFinite(timeSec) && timeSec > 0 ? sum + timeSec : sum;
+  }, 0);
+  cognitiveDaysValueEl.textContent = String(planDays.size);
   cognitiveTimeValueEl.textContent = formatCognitiveTrainingTime(seconds);
 
-  const scored = dated.filter((row) => row.exercise || row.mode);
-  if (scored.length < 2) {
-    cognitiveChangeValueEl.textContent = "—";
-    cognitiveChangeValueEl.classList.remove("is-positive", "is-negative");
-    return;
+  const windowDays = 7;
+  const day = new Date();
+  let recentDays = 0;
+  for (let offset = 0; offset < windowDays; offset += 1) {
+    if (planDays.has(trainingPlanDateKey(day))) recentDays += 1;
+    day.setDate(day.getDate() - 1);
   }
-  const mid = Math.ceil(scored.length / 2);
-  const groups = [scored.slice(0, mid), scored.slice(mid)];
-  const groupAccuracy = (group) => {
-    const eligible = group.filter((row) => !["assessment-completed", "assessment-cooldown-reset"].includes(row.exercise) && row.success !== undefined);
-    return eligible.length ? eligible.filter((row) => row.success).length / eligible.length * 100 : null;
-  };
-  const [earlier, recent] = groups.map(groupAccuracy);
-  if (recent === null || earlier === null) {
-    cognitiveChangeValueEl.textContent = "—";
-    cognitiveChangeValueEl.classList.remove("is-positive", "is-negative");
-    return;
-  }
-  const delta = Math.round(recent - earlier);
-  cognitiveChangeValueEl.textContent = `${delta > 0 ? "+" : ""}${delta}%`;
-  cognitiveChangeValueEl.classList.toggle("is-positive", delta > 0);
-  cognitiveChangeValueEl.classList.toggle("is-negative", delta < 0);
+  cognitiveRecentDaysValueEl.textContent = `${recentDays} из ${windowDays}`;
 }
 
 async function loadCognitiveActivityHistory() {
@@ -936,7 +1002,11 @@ async function loadCognitiveActivityHistory() {
 
 document.getElementById("cognitive-statistics-link").addEventListener("click", () => {
   cognitiveProfileDialog.close();
-  navigateToHomeSection("#progress");
+  if (window.location.hash === "#progress") {
+    openTrainerPage("progress");
+    return;
+  }
+  window.location.hash = "progress";
 });
 
 const panels = {
@@ -957,9 +1027,7 @@ const panels = {
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
-    trainingPlanSession.active = false;
-    trainingPlanSession.currentExercise = null;
-    resetTrainingPlanAgainButtons();
+    leaveTrainingPlanExercise();
     const key = tab.dataset.tab;
     if (key === "exam") state.exam.isAssessment = false;
     closeTrainerDrawer();
@@ -1035,6 +1103,7 @@ document.getElementById("training-plan-profile-button").addEventListener("click"
 
 function openTrainerPage(key) {
   if (!panels[key]) return;
+  if (trainingPlanSession.active && trainingPlanSession.currentExercise !== key) leaveTrainingPlanExercise();
   document.body.classList.add("trainer-page-open");
   document.body.classList.remove("trainer-home");
   document.body.classList.toggle(
@@ -1089,6 +1158,7 @@ function setAssessmentStage(phase) {
 }
 
 function openTrainerCatalog() {
+  if (trainingPlanSession.active) leaveTrainingPlanExercise();
   closeTrainerDrawer();
   document.body.classList.remove("trainer-page-open");
   document.body.classList.remove("assessment-mode");
@@ -6523,20 +6593,23 @@ document.getElementById("progress-reset-confirm").addEventListener("click", asyn
 document.getElementById("progress-mode").addEventListener("change", renderProgress);
 
 function applyModeResult(mode, success, extra = {}) {
-  addResultToProgress(state.progress, mode, success, extra, new Date().toISOString());
+  const activeTask = trainingPlanSession.active && extra.source !== "assessment"
+    ? dailyTrainingPlan?.tasks.find((task) => task.exercise === trainingPlanSession.currentExercise)
+    : null;
+  const isPlanAttempt = activeTask?.progressMode === mode && !activeTask.done;
+  const score = isPlanAttempt ? { ...extra, trainingPlan: true } : extra;
+  const completedAt = new Date().toISOString();
+  addResultToProgress(state.progress, mode, success, score, completedAt);
 
   persist();
-  if (trainingPlanSession.active) {
-    const activeTask = dailyTrainingPlan?.tasks.find((task) => task.exercise === trainingPlanSession.currentExercise);
-    if (activeTask?.progressMode === mode) markTrainingPlanTaskComplete(mode, success);
-  }
+  void saveRemoteAttempt(mode, success, score, completedAt);
+  if (isPlanAttempt) markTrainingPlanTaskComplete(mode, success);
   updateMathBestTime();
   updateNumberBestTime();
   updateWordBestTime();
   updateSchulteBestTime();
   renderProgress();
   renderCognitiveProfile();
-  saveRemoteAttempt(mode, success, extra);
 }
 
 function recordStoppedExercise(mode) {
@@ -6665,9 +6738,11 @@ function addResultToProgress(progress, mode, success, extra = {}, at = new Date(
     mode,
     success,
     at,
+    timeSec: Number.isFinite(extra.timeSec) ? extra.timeSec : null,
     score: extra.span || extra.count || extra.size || null,
     difficulty: extra.difficulty || null,
     source,
+    ...(extra.trainingPlan === true ? { trainingPlan: true } : {}),
   });
   let sameSourceCount = 0;
   progress.sessions = progress.sessions.filter((entry) => {
@@ -6915,7 +6990,10 @@ async function syncProgressForUser(user) {
       user_id: user.id,
       exercise: entry.mode,
       success: Boolean(entry.success),
-      score: entry.score == null ? {} : { value: entry.score },
+      score: {
+        ...(entry.score == null ? {} : { value: entry.score }),
+        ...(entry.trainingPlan === true ? { trainingPlan: true } : {}),
+      },
       created_at: entry.at,
     }));
     const migration = await auth.client.from("attempts").insert(legacyRows);

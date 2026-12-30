@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261230-assessment-schulte-mobile-tap" />
+    <link rel="stylesheet" href="styles.css?v=20261231-training-plan-stat-alignment" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -90,7 +90,6 @@
           <p>Несколько коротких упражнений помогут оценить ваши навыки памяти, внимания и мышления.</p>
           <button type="button" class="btn home-assessment-button" id="start-assessment" disabled>Оценить свои навыки</button>
           <p class="home-assessment-access" id="home-assessment-access" aria-live="polite">Войдите в аккаунт через кнопку «Войти» вверху страницы, чтобы пройти оценку навыков.</p>
-          <small>Это ознакомительная оценка результатов упражнений, а не медицинская диагностика.</small>
           <button type="button" class="btn home-assessment-button" id="repeat-assessment" hidden disabled>Оценить снова</button>
           <p class="home-assessment-cooldown" id="assessment-cooldown" aria-live="polite" hidden></p>
         </div>
@@ -1172,18 +1171,38 @@
         <div class="auth-card-head">
           <div>
             <h2 id="cognitive-profile-title">Когнитивный профиль</h2>
-            <p>Результаты тренировок по основным категориям и скорость выполнения.</p>
+            <p>Это ознакомительная оценка результатов упражнений, а не медицинская диагностика.</p>
           </div>
           <button type="button" class="auth-close" id="cognitive-profile-close" aria-label="Закрыть">×</button>
         </div>
         <div class="cognitive-skill-list" id="cognitive-skill-list"></div>
-        <section class="cognitive-activity-summary" aria-label="Сводка занятий">
-          <div><strong id="cognitive-days-value">0</strong><span>Дней занятий</span></div>
-          <div><strong id="cognitive-time-value">0 ч</strong><span>Время тренировок</span></div>
-          <div><strong id="cognitive-change-value">—</strong><span>Изменение результатов</span></div>
+        <section class="cognitive-activity-summary" aria-label="Статистика упражнений из плана тренировок">
+          <div>
+            <strong id="cognitive-days-value">0</strong>
+            <div class="cognitive-stat-label">
+              <span>Дней занятий</span>
+              <button type="button" class="cognitive-stat-help" aria-label="Как считаются дни занятий" aria-expanded="false" aria-controls="cognitive-days-help">?</button>
+            </div>
+            <p class="cognitive-stat-tip" id="cognitive-days-help" hidden>День засчитывается, если ты верно выполнил хотя бы одно упражнение из плана.</p>
+          </div>
+          <div>
+            <strong id="cognitive-time-value">0 ч</strong>
+            <div class="cognitive-stat-label">
+              <span>Время тренировок</span>
+              <button type="button" class="cognitive-stat-help" aria-label="Как считается время тренировок" aria-expanded="false" aria-controls="cognitive-time-help">?</button>
+            </div>
+            <p class="cognitive-stat-tip" id="cognitive-time-help" hidden>Сумма времени всех завершённых упражнения плана, в том числе с ошибками.</p>
+          </div>
+          <div>
+            <strong id="cognitive-recent-days-value">0 из 7</strong>
+            <div class="cognitive-stat-label">
+              <span>За последние 7 дней</span>
+              <button type="button" class="cognitive-stat-help" aria-label="Как считаются дни за последние семь дней" aria-expanded="false" aria-controls="cognitive-recent-days-help">?</button>
+            </div>
+            <p class="cognitive-stat-tip" id="cognitive-recent-days-help" hidden>Дни с хотя бы одним верно выполненным упражнением из плана за последние семь календарных дней, включая сегодня.</p>
+          </div>
         </section>
         <button type="button" class="cognitive-statistics-link" id="cognitive-statistics-link">Моя статистика</button>
-        <p class="cognitive-profile-note">Шкалы показывают результаты упражнений. Скорость — условный показатель по лучшему времени, а не оценка интеллекта или здоровья.</p>
       </section>
     </dialog>
 
@@ -1219,6 +1238,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
     <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261230-assessment-copy"></script>
+    <script src="app.js?v=20261231-training-plan-stat-help"></script>
   </body>
 </html>
