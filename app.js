@@ -195,9 +195,9 @@ const trainingPlanAssessmentLinkEl = document.getElementById("training-plan-asse
 const trainingPlanProfileButtonEl = document.getElementById("training-plan-profile-button");
 const assessmentStartButton = document.getElementById("start-assessment");
 const assessmentRepeatButton = document.getElementById("repeat-assessment");
-const assessmentAccessNote = document.getElementById("home-assessment-access");
 const assessmentCooldownNote = document.getElementById("assessment-cooldown");
 const ASSESSMENT_COOLDOWN_MS = 2 * 60 * 1000; // Retained only to read legacy cooldown-reset events.
+const GUEST_ASSESSMENT_KEY = "mnemonic_lab_guest_assessment";
 const ASSESSMENT_DEMO_SCORES = {
   numbers: { correct: 3, total: 4 },
   "guess-word": { correct: 2, total: 4 },
@@ -230,8 +230,9 @@ function syncAssessmentAccess(user = window.mnemonicAuth?.getUser()) {
   const completedAt = isAuthorized ? getAssessmentCompletionTime(user) : null;
   const hasCompleted = Boolean(completedAt);
   const canRepeat = isTrainingProgramCompleteForAssessment();
+  const startLabel = isAuthorized ? "Оценить свои навыки" : "Начать оценку";
+  if (assessmentStartButton.textContent !== startLabel) assessmentStartButton.textContent = startLabel;
   assessmentStartButton.hidden = isAuthorized && hasCompleted;
-  assessmentStartButton.disabled = !isAuthorized;
   assessmentRepeatButton.hidden = !isAuthorized || !hasCompleted;
   assessmentRepeatButton.disabled = !isAuthorized || !canRepeat;
   assessmentCooldownNote.hidden = !isAuthorized || !hasCompleted;
@@ -240,7 +241,6 @@ function syncAssessmentAccess(user = window.mnemonicAuth?.getUser()) {
     : canRepeat
       ? "Программа тренировок завершена. Можно пройти повторную оценку."
       : "Заверши планы тренировок и вернись для повторной оценки.";
-  assessmentAccessNote.hidden = isAuthorized;
 }
 
 function getAssessmentCompletionTime(user) {
@@ -327,9 +327,8 @@ function getPreviousAssessmentScoreSnapshot(user = window.mnemonicAuth?.getUser(
   return Object.keys(scores).length ? scores : null;
 }
 
-function saveAssessmentCompletion(results = state.assessment.results, user = window.mnemonicAuth?.getUser()) {
+function saveAssessmentCompletion(results, user, completedAt = Date.now()) {
   if (!user?.id) return;
-  const completedAt = Date.now();
   const scores = getAssessmentScoreSnapshot(results);
   try {
     localStorage.setItem(assessmentScoresKey(user.id), JSON.stringify(scores));
@@ -348,7 +347,8 @@ function saveAssessmentCompletion(results = state.assessment.results, user = win
   } catch (error) {
     console.warn("Не удалось сохранить локальное время оценки:", error);
   }
-  void saveRemoteAttempt("assessment-completed", true, { completedAt: new Date(completedAt).toISOString(), assessmentScores: scores });
+  const completedAtIso = new Date(completedAt).toISOString();
+  void saveRemoteAttempt("assessment-completed", true, { completedAt: completedAtIso, assessmentScores: scores }, completedAtIso);
   syncAssessmentAccess(user);
 }
 
@@ -2037,12 +2037,7 @@ const assessmentTutorialStartBtn = document.getElementById("assessment-tutorial-
 
 
 function launchAssessmentFromHome() {
-  if (!window.mnemonicAuth?.getUser()) {
-    syncAssessmentAccess(null);
-    document.getElementById("account-button").click();
-    return;
-  }
-  const completedAt = getAssessmentCompletionTime(window.mnemonicAuth.getUser());
+  const completedAt = getAssessmentCompletionTime(window.mnemonicAuth?.getUser());
   if (completedAt && !isTrainingProgramCompleteForAssessment()) {
     syncAssessmentAccess();
     return;
@@ -2251,7 +2246,7 @@ function finishAssessmentRoundTask(task) {
     source: "assessment",
     ...(task.kind === "numbers" ? { span: correctAnswers } : { count: correctAnswers }),
   };
-  applyModeResult(progressModeByKind[task.kind], correct, progressExtra);
+  recordAssessmentAttempt(progressModeByKind[task.kind], correct, progressExtra);
   if (correct) state.assessment.correctCount += 1;
 
   assessmentFeedback.textContent = "";
@@ -2263,10 +2258,12 @@ function finishAssessmentRoundTask(task) {
 }
 
 function isRepeatAssessment() {
+  const user = window.mnemonicAuth?.getUser();
+  if (!user) return false;
   return Boolean(
     dailyTrainingPlan?.assessmentCompleted
     || hasPreviousAssessment
-    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()),
+    || getAssessmentCompletionTime(user),
   );
 }
 
@@ -2380,9 +2377,8 @@ function buildAssessmentQueue() {
 function startAssessment() {
   const user = window.mnemonicAuth?.getUser();
   const completedAt = getAssessmentCompletionTime(user);
-  if (!user || (completedAt && !isTrainingProgramCompleteForAssessment())) {
+  if (completedAt && !isTrainingProgramCompleteForAssessment()) {
     syncAssessmentAccess(user || null);
-    if (!user) document.getElementById("account-button").click();
     return;
   }
   state.assessment.queue = buildAssessmentQueue();
@@ -2659,7 +2655,7 @@ function finishAssessmentInteractiveTask(task, result) {
     correct: result.correct,
     reviewRows: result.reviewRows,
   });
-  applyModeResult(task.kind, result.correct, {
+  recordAssessmentAttempt(task.kind, result.correct, {
     difficulty: task.difficulty || "medium",
     timeSec: elapsedSec,
     source: "assessment",
@@ -2776,28 +2772,92 @@ function finishAssessment() {
   finishInitialAssessment();
 }
 
+function recordAssessmentAttempt(mode, success, score) {
+  if (window.mnemonicAuth?.getUser()) {
+    applyModeResult(mode, success, score);
+    return;
+  }
+  state.assessment.results.at(-1).attempt = { mode, success, score, at: new Date().toISOString() };
+}
+
+function saveGuestAssessment(results) {
+  try {
+    localStorage.setItem(GUEST_ASSESSMENT_KEY, JSON.stringify({
+      completedAt: Date.now(),
+      results: results.map(({ kind, correct, reviewRows = [], attempt }) => ({
+        kind, correct, reviewRows: reviewRows.map((row) => ({ correct: row.correct })), attempt,
+      })),
+    }));
+  } catch (error) {
+    console.warn("Не удалось сохранить гостевую оценку навыков:", error);
+  }
+}
+
+function loadGuestAssessment(key = GUEST_ASSESSMENT_KEY) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "null");
+  } catch {
+    return null;
+  }
+}
+
+window.addEventListener("mnemonic-registered", (event) => {
+  const draft = loadGuestAssessment();
+  const userId = event.detail?.userId;
+  if (!draft || !userId) return;
+  try {
+    localStorage.setItem(`${GUEST_ASSESSMENT_KEY}_${userId}`, JSON.stringify(draft));
+    localStorage.removeItem(GUEST_ASSESSMENT_KEY);
+  } catch (error) {
+    console.warn("Не удалось привязать гостевую оценку к аккаунту:", error);
+    return;
+  }
+  const user = window.mnemonicAuth?.getUser();
+  if (user?.id === userId) void syncProgressForUser(user);
+});
+
+function claimGuestAssessment(user) {
+  const key = `${GUEST_ASSESSMENT_KEY}_${user.id}`;
+  const draft = loadGuestAssessment(key);
+  if (!draft?.results?.length || !Number.isFinite(draft.completedAt)
+    || getAssessmentCompletionTime(user)) return;
+
+  for (const result of draft.results) {
+    const attempt = result.attempt;
+    if (!attempt || !state.progress[attempt.mode]) continue;
+    addResultToProgress(state.progress, attempt.mode, attempt.success, attempt.score, attempt.at);
+    void saveRemoteAttempt(attempt.mode, attempt.success, attempt.score, attempt.at);
+  }
+  saveAssessmentCompletion(draft.results, user, draft.completedAt);
+  applyAssessmentTrainingPlan(draft.results);
+  previousAssessmentScores = getAssessmentScoreSnapshot(draft.results);
+  hasPreviousAssessment = true;
+  try {
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.warn("Не удалось удалить гостевую копию оценки навыков:", error);
+  }
+}
+
 function updateAssessmentModeCopy() {
   document.getElementById("assessment-title").textContent = "Оценка навыков";
-  const isRepeatAssessment = Boolean(
-    dailyTrainingPlan?.assessmentCompleted
-    || hasPreviousAssessment
-    || state.assessment.phase === "done"
-    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()),
-  );
+  const isRepeat = isRepeatAssessment() || state.assessment.phase === "done";
   const description = document.getElementById("assessment-description");
-  description.hidden = isRepeatAssessment;
-  if (!isRepeatAssessment) {
+  description.hidden = isRepeat;
+  if (!isRepeat) {
     description.textContent = "Пройди упражнения на память, внимание и мышление.";
   }
   assessmentStopBtn.textContent = "Закончить оценку";
 }
 
 function finishInitialAssessment() {
-  const previousScores = getPreviousAssessmentScoreSnapshot();
+  const user = window.mnemonicAuth?.getUser();
+  const previousScores = user ? getPreviousAssessmentScoreSnapshot(user) : null;
   const results = state.assessment.results;
   const currentScores = getAssessmentScoreSnapshot(results);
   document.getElementById("assessment-description").hidden = true;
-  saveAssessmentCompletion(results);
+  if (user) saveAssessmentCompletion(results, user);
+  else saveGuestAssessment(results);
   const labels = {
     math: { title: "Мышление", exercise: "Счёт в уме" },
     "guess-word": { title: "Внимание", exercise: "Угадай слово" },
@@ -2831,6 +2891,46 @@ function finishInitialAssessment() {
     }).join("")}</div></section>`
     : "";
 
+  const difficultyUpdates = user ? applyAssessmentTrainingPlan(results) : [];
+  const difficultyRank = { easy: 0, medium: 1, hard: 2, expert: 3 };
+  const difficultySummary = `<section class="assessment-plan-impact" aria-labelledby="assessment-plan-impact-title"><div><h3 id="assessment-plan-impact-title">Твой персональный план</h3><p>Составлен на основе твоих обновленных результатов</p></div><ul>${difficultyUpdates.map((task) => {
+    const fromRank = difficultyRank[task.previousDifficulty] ?? 1;
+    const toRank = difficultyRank[task.planDifficulty] ?? 1;
+    const fromClass = fromRank === toRank || fromRank > toRank ? "is-higher" : "is-lower";
+    const toClass = fromRank === toRank || toRank > fromRank ? "is-higher" : "is-lower";
+    const separator = "→";
+    return `<li><span>${task.details}</span><strong class="assessment-difficulty-transition"><span class="${fromClass}">${trainingPlanDifficultyLabels[task.previousDifficulty] || trainingPlanDifficultyLabels.medium}</span><i aria-hidden="true">${separator}</i><span class="${toClass}">${trainingPlanDifficultyLabels[task.planDifficulty] || trainingPlanDifficultyLabels.medium}</span></strong></li>`;
+  }).join("")}</ul></section>`;
+
+  state.assessment.active = false;
+  state.assessment.currentTask = null;
+  state.assessment.phase = "done";
+  updateAssessmentModeCopy();
+  const continuation = user
+    ? `${difficultySummary}<button type="button" class="assessment-back-button" id="assessment-back">Перейти к плану</button>`
+    : `<section class="assessment-plan-impact"><div id="assessment-signup-copy"><h3>Твой персональный план</h3><p>Создай аккаунт, чтобы сохранить результат и получить план тренировок по итогам оценки.</p></div><button type="button" class="assessment-back-button" id="assessment-back">Зарегистрироваться</button></section>`;
+  assessmentSummaryEl.className = "assessment-summary assessment-summary-stack";
+  assessmentSummaryEl.innerHTML = `<section class="assessment-results-block"><div class="assessment-summary-head"><h3>Твои результаты</h3></div><div class="assessment-result-list">${report}</div></section>${comparison ? `<hr class="assessment-summary-divider" />${comparison}<hr class="assessment-summary-divider" />` : `<hr class="assessment-summary-divider" />`}${continuation}`;
+  if (user) {
+    previousAssessmentScores = currentScores;
+    hasPreviousAssessment = true;
+  }
+  assessmentSummaryEl.hidden = false;
+  assessmentForm.hidden = true;
+  assessmentTaskEl.hidden = true;
+  assessmentTutorialEl.hidden = true;
+  assessmentCurrentExerciseEl.hidden = true;
+  assessmentProgressEl.hidden = true;
+  assessmentStopBtn.hidden = true;
+  setAssessmentStage("done");
+  syncAssessmentControls();
+  document.getElementById("assessment-back").addEventListener("click", () => {
+    if (window.mnemonicAuth?.getUser()) returnToTrainingPlan();
+    else window.mnemonicAuth?.openRegistration();
+  });
+}
+
+function applyAssessmentTrainingPlan(results) {
   const previousPlan = dailyTrainingPlan;
   const difficultyByExercise = loadTrainingPlanDifficulties();
   const resultByKind = Object.fromEntries(results.map((result) => [result.kind, result]));
@@ -2849,7 +2949,7 @@ function finishInitialAssessment() {
     return { ...template, previousDifficulty: from, planDifficulty: to, changed: from !== to };
   });
   trainingPlanTemplates = trainingPlanTemplateSets[0];
-  const nextPlan = createDailyTrainingPlan();
+  const nextPlan = createDailyTrainingPlan(results);
   nextPlan.setIndex = 0;
   nextPlan.assessmentCompleted = true;
   nextPlan.completedSets = [];
@@ -2858,42 +2958,18 @@ function finishInitialAssessment() {
   // A new assessment creates a fresh plan for today. The old round only
   // becomes "yesterday" after this new plan is completed and advanced.
   nextPlan.previousPlan = null;
-  nextPlan.tasks = nextPlan.tasks.map((task) => ({ ...task, done: false, passed: undefined }));
-  const difficultyRank = { easy: 0, medium: 1, hard: 2, expert: 3 };
-  const difficultySummary = `<section class="assessment-plan-impact" aria-labelledby="assessment-plan-impact-title"><div><h3 id="assessment-plan-impact-title">Твой персональный план</h3><p>Составлен на основе твоих обновленных результатов</p></div><ul>${difficultyUpdates.map((task) => {
-    const fromRank = difficultyRank[task.previousDifficulty] ?? 1;
-    const toRank = difficultyRank[task.planDifficulty] ?? 1;
-    const fromClass = fromRank === toRank || fromRank > toRank ? "is-higher" : "is-lower";
-    const toClass = fromRank === toRank || toRank > fromRank ? "is-higher" : "is-lower";
-    const separator = "→";
-    return `<li><span>${task.details}</span><strong class="assessment-difficulty-transition"><span class="${fromClass}">${trainingPlanDifficultyLabels[task.previousDifficulty] || trainingPlanDifficultyLabels.medium}</span><i aria-hidden="true">${separator}</i><span class="${toClass}">${trainingPlanDifficultyLabels[task.planDifficulty] || trainingPlanDifficultyLabels.medium}</span></strong></li>`;
-  }).join("")}</ul></section>`;
-
-  state.assessment.active = false;
-  state.assessment.currentTask = null;
-  state.assessment.phase = "done";
-  updateAssessmentModeCopy();
+  nextPlan.tasks = nextPlan.tasks.map((task) => ({
+    ...task,
+    done: false,
+    passed: undefined,
+    planDifficulty: difficultyUpdates.find((update) => update.exercise === task.exercise).planDifficulty,
+  }));
   dailyTrainingPlan = nextPlan;
   trainingPlanView = "today";
   saveDailyTrainingPlan();
   renderDailyTrainingPlan();
   syncAssessmentAccess();
-  assessmentSummaryEl.className = "assessment-summary assessment-summary-stack";
-  assessmentSummaryEl.innerHTML = `<section class="assessment-results-block"><div class="assessment-summary-head"><h3>Твои результаты</h3></div><div class="assessment-result-list">${report}</div></section>${comparison ? `<hr class="assessment-summary-divider" />${comparison}<hr class="assessment-summary-divider" />` : `<hr class="assessment-summary-divider" />`}${difficultySummary}<button type="button" class="assessment-back-button" id="assessment-back">Перейти к плану</button>`;
-  previousAssessmentScores = currentScores;
-  hasPreviousAssessment = true;
-  assessmentSummaryEl.hidden = false;
-  assessmentForm.hidden = true;
-  assessmentTaskEl.hidden = true;
-  assessmentTutorialEl.hidden = true;
-  assessmentCurrentExerciseEl.hidden = true;
-  assessmentProgressEl.hidden = true;
-  assessmentStopBtn.hidden = true;
-  setAssessmentStage("done");
-  syncAssessmentControls();
-  document.getElementById("assessment-back").addEventListener("click", () => {
-    returnToTrainingPlan();
-  });
+  return difficultyUpdates;
 }
 
 function stopAssessmentExercise(options = {}) {
@@ -2930,9 +3006,7 @@ function stopAssessmentExercise(options = {}) {
 }
 
 function updateAssessmentStats() {
-  const defaultTotal = dailyTrainingPlan?.assessmentCompleted
-    || hasPreviousAssessment
-    || getAssessmentCompletionTime(window.mnemonicAuth?.getUser()) ? 6 : 3;
+  const defaultTotal = isRepeatAssessment() ? 6 : 3;
   const totalTasks = state.assessment.queue.length || defaultTotal;
   const currentTaskNumber = state.assessment.currentTask
     ? state.assessment.currentIndex + 1
@@ -6917,7 +6991,10 @@ async function deleteRemoteProgress(mode = null) {
   if (error) console.error("Не удалось сбросить прогресс аккаунта:", error.message);
 }
 
+let progressSyncGeneration = 0;
+
 async function syncProgressForUser(user) {
+  const generation = ++progressSyncGeneration;
   if (!user || !window.mnemonicAuth) {
     state.progress = loadProgress();
     refreshProgressUi();
@@ -6938,6 +7015,7 @@ async function syncProgressForUser(user) {
     console.error("Не удалось загрузить прогресс:", error.message);
     return;
   }
+  if (generation !== progressSyncGeneration || auth.getUser()?.id !== user.id) return;
 
   const assessmentEvents = [
     ...rows
@@ -7031,10 +7109,17 @@ async function syncProgressForUser(user) {
     }
   });
   mergeCachedBestRecords(remoteProgress, cachedUserProgress);
+  if (generation !== progressSyncGeneration || auth.getUser()?.id !== user.id) return;
   state.progress = remoteProgress;
+  claimGuestAssessment(user);
   persist();
   refreshProgressUi();
   renderCognitiveProfile();
+  const guestSignupCopy = document.getElementById("assessment-signup-copy");
+  if (guestSignupCopy) {
+    guestSignupCopy.remove();
+    document.getElementById("assessment-back").textContent = "Перейти к плану";
+  }
 }
 
 function refreshProgressUi() {

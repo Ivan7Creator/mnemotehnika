@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=20261231-training-plan-stat-alignment" />
+    <link rel="stylesheet" href="styles.css?v=20261231-assessment-signup" />
   </head>
   <body>
     <svg class="trainer-icon-sprite" aria-hidden="true">
@@ -88,8 +88,7 @@
         </div>
         <div class="home-assessment-card">
           <p>Несколько коротких упражнений помогут оценить ваши навыки памяти, внимания и мышления.</p>
-          <button type="button" class="btn home-assessment-button" id="start-assessment" disabled>Оценить свои навыки</button>
-          <p class="home-assessment-access" id="home-assessment-access" aria-live="polite">Войдите в аккаунт через кнопку «Войти» вверху страницы, чтобы пройти оценку навыков.</p>
+          <button type="button" class="btn home-assessment-button" id="start-assessment">Начать оценку</button>
           <button type="button" class="btn home-assessment-button" id="repeat-assessment" hidden disabled>Оценить снова</button>
           <p class="home-assessment-cooldown" id="assessment-cooldown" aria-live="polite" hidden></p>
         </div>
@@ -205,8 +204,8 @@
           <button type="button" class="tab-btn trainer-utility-btn trainer-utility-progress" data-tab="progress">
             <span class="trainer-utility-icon"><img class="trainer-utility-image" src="assets/trainer-icons/progress.png" alt="" /></span>
             <span class="trainer-utility-copy">
-              <strong>Мой прогресс</strong>
-              <span>Следи за точностью, рекордами и сериями занятий.</span>
+              <strong>Мои результаты</strong>
+              <span>Занимайтесь и следите за результатами</span>
             </span>
             <span class="trainer-utility-action">Смотреть</span>
           </button>
@@ -262,7 +261,7 @@
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="what-word"><span><img class="trainer-menu-icon" src="assets/trainer-icons/what-word.png" alt="" /></span>Что за слово?</button>
 
             <button type="button" class="trainer-drawer-category trainer-drawer-category-main trainer-drawer-section-start" data-home-target="#other-section">Другое</button>
-            <button type="button" class="tab-btn trainer-drawer-link" data-tab="progress"><span><img class="trainer-menu-icon" src="assets/trainer-icons/progress.png" alt="" /></span>Мой прогресс</button>
+            <button type="button" class="tab-btn trainer-drawer-link" data-tab="progress"><span><img class="trainer-menu-icon" src="assets/trainer-icons/progress.png" alt="" /></span>Мои результаты</button>
             <button type="button" class="tab-btn trainer-drawer-link" data-tab="leaderboard"><span><img class="trainer-menu-icon" src="assets/trainer-icons/leaderboard.png" alt="" /></span>Таблица лидеров</button>
           </nav>
         </aside>
@@ -1011,7 +1010,7 @@
       <section class="panel" id="progress-panel">
         <div class="panel-head progress-head">
           <div>
-            <h2>Мой прогресс</h2>
+            <h2>Мои результаты</h2>
             <p>Личная статистика, пройденных упражнений.</p>
           </div>
         </div>
@@ -1202,7 +1201,7 @@
             <p class="cognitive-stat-tip" id="cognitive-recent-days-help" hidden>Дни с хотя бы одним верно выполненным упражнением из плана за последние семь календарных дней, включая сегодня.</p>
           </div>
         </section>
-        <button type="button" class="cognitive-statistics-link" id="cognitive-statistics-link">Моя статистика</button>
+        <button type="button" class="cognitive-statistics-link" id="cognitive-statistics-link">Мои результаты</button>
       </section>
     </dialog>
 
@@ -1237,7 +1236,7 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-    <script src="auth.js?v=20261209-cognitive-profile"></script>
-    <script src="app.js?v=20261231-training-plan-stat-help"></script>
+    <script src="auth.js?v=20261231-assessment-signup"></script>
+    <script src="app.js?v=20261231-start-assessment-label"></script>
   </body>
 </html>

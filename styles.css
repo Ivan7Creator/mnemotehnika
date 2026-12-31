@@ -239,14 +239,6 @@ body {
   text-align: center;
 }
 
-.home-assessment-access {
-  margin: 0.8rem auto 0;
-  color: rgba(32, 26, 23, 0.62);
-  font-size: 0.9rem;
-  line-height: 1.45;
-  text-align: center;
-}
-
 .home-assessment-cooldown {
   margin: 0.85rem auto 0.35rem;
   color: rgba(32, 26, 23, 0.62);

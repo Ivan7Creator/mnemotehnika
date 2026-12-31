@@ -33,12 +33,19 @@ let pendingDeleteUserId = null;
 window.mnemonicAuth = {
   client: supabaseClient,
   getUser: () => currentUser,
+  openRegistration: () => {
+    authMode = "register";
+    authMessage.textContent = "";
+    openAuthDialog();
+  },
 };
 
-accountButton.addEventListener("click", () => {
+function openAuthDialog() {
   renderAuthState();
   authDialog.showModal();
-});
+}
+
+accountButton.addEventListener("click", openAuthDialog);
 authClose.addEventListener("click", () => authDialog.close());
 adminClose.addEventListener("click", () => adminDialog.close());
 document.getElementById("admin-delete-close").addEventListener("click", () => adminDeleteDialog.close());
@@ -108,9 +115,14 @@ authForm.addEventListener("submit", async (event) => {
         options: { data: { display_name: authName.value.trim() } },
       });
       if (error) throw error;
+      if (data.user?.id) {
+        window.dispatchEvent(new CustomEvent("mnemonic-registered", { detail: { userId: data.user.id } }));
+      }
       if (!data.session) {
         authMessage.textContent = "Проверь почту и подтверди регистрацию.";
         authMessage.className = "auth-message ok";
+      } else {
+        authDialog.close();
       }
     } else {
       const { error } = await supabaseClient.auth.signInWithPassword({
